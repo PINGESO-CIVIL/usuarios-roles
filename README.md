@@ -5,7 +5,7 @@ Servicio base de autenticación, usuarios, roles y perfiles. Emite los JWT que v
 ## Evidencia
 
 - Pipeline: https://github.com/PINGESO-CIVIL/usuarios-roles/actions
-- SonarQube: https://sonarcloud.io/project/overview?id=CatalinaCovarrubias_pingeso-grupo6-identity-provider
+- SonarQube: https://sonarcloud.io/project/overview?id=catalinacovarrubias_usuarios-roles
 - Contrato: [`contracts/openapi.yaml`](contracts/openapi.yaml)
 - Modos de falla: [`docs/modos-de-falla.md`](docs/modos-de-falla.md)
 - JWT de prueba para los otros grupos: [`docs/jwt-de-prueba.md`](docs/jwt-de-prueba.md)
