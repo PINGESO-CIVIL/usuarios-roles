@@ -1,4 +1,4 @@
-module github.com/CatalinaCovarrubias/pingeso-grupo6-identity-provider/apps/web/spa-server
+module github.com/PINGESO-CIVIL/usuarios-roles/apps/web/spa-server
 
 go 1.26.0
 
