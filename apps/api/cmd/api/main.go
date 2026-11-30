@@ -137,7 +137,7 @@ func levantarServidor(ctx context.Context) error {
 func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *tokens.Emisor, logger *slog.Logger) (api.Dependencias, error) {
 	almacen := memoria.Nueva()
 	if cfg.EsProduccion() {
-		logger.Warn("store en memoria sin datos seed: en prod nadie puede iniciar sesión hasta la Tanda 4")
+		logger.Warn("store en memoria sin datos seed: en prod nadie puede iniciar sesión hasta que exista el store de PostgreSQL")
 	} else if err := memoria.CargarSeed(ctx, almacen, bcrypt.DefaultCost); err != nil {
 		return api.Dependencias{}, err
 	}
