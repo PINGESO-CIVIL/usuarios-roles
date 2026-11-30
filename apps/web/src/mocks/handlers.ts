@@ -1,6 +1,6 @@
 // Handlers MSW de la API de sesiones. Parten de los ejemplos del contrato
 // (ejemplos.gen.ts) y simulan los mismos escenarios que el backend en modo dev:
-// los usuarios seed, un 401 genérico, un 403 por cuenta bloqueada y un 422 por datos inválidos.
+// los usuarios seed, un 401 genérico, un 403 por cuenta bloqueada y un 422 por datos inválidos
 import { http, HttpResponse } from "msw"
 import type { components } from "@/api/esquema"
 import { ejemplos } from "./ejemplos.gen"
@@ -15,7 +15,7 @@ type Cuenta = {
 
 const base = ejemplos.UsuarioActual
 
-/** Mismos usuarios seed que docs/jwt-de-prueba.md, más uno bloqueado y uno que falla. */
+/** Mismos usuarios seed que docs/jwt-de-prueba.md, más uno bloqueado y uno que falla */
 export const cuentas: Record<string, Cuenta> = {
   "admin@dev.local": {
     contrasena: "admin-dev-local",
@@ -54,14 +54,14 @@ export const cuentas: Record<string, Cuenta> = {
   },
 }
 
-/** Correo que hace responder 500: sirve para ver el estado de error del servicio. */
+/** Correo que hace responder 500: sirve para ver el estado de error del servicio */
 export const CORREO_FALLA = "falla@dev.local"
 
 const DURACION_SESION_MS = 15 * 60 * 1000
 
 let sesion: UsuarioActual | null = null
 
-/** Deja los mocks sin sesión (las pruebas lo llaman entre casos). */
+/** Deja los mocks sin sesión (las pruebas lo llaman entre casos) */
 export function reiniciarSesionSimulada(usuario: UsuarioActual | null = null) {
   sesion = usuario
 }

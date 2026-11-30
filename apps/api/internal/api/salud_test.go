@@ -9,12 +9,12 @@ import (
 	"testing"
 )
 
-// bdFalsa simula PostgreSQL: responde bien o con error según el campo err.
+// bdFalsa simula PostgreSQL: responde bien o con error según el campo err
 type bdFalsa struct{ err error }
 
 func (b bdFalsa) Ping(context.Context) error { return b.err }
 
-// pedir hace una petición GET al servidor y devuelve la respuesta grabada.
+// pedir hace una petición GET al servidor y devuelve la respuesta grabada
 func pedir(t *testing.T, dep Dependencias, ruta string) *httptest.ResponseRecorder {
 	t.Helper()
 	servidor, _ := NuevoServidor(dep)

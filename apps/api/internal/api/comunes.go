@@ -11,7 +11,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 )
 
-// Etiquetas del contrato.
+// Etiquetas del contrato
 const (
 	etiquetaSesiones   = "Sesiones"
 	etiquetaUsuarios   = "Usuarios"
@@ -20,25 +20,25 @@ const (
 	etiquetaDesarrollo = "Desarrollo"
 )
 
-// Ejemplos de IDs: son los del seed de desarrollo.
+// Ejemplos de IDs: son los del seed de desarrollo
 const (
 	ejemploIDUsuario = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 	ejemploIDRol     = "11111111-1111-4111-8111-111111111111"
 )
 
-// IDRol es un UUID de rol dentro de un arreglo. Implementa SchemaProvider para que el
-// contrato valide el formato de cada elemento.
+// IDRol es un UUID de rol dentro de un arreglo, implementa SchemaProvider para que el
+// contrato valide el formato de cada elemento
 type IDRol string
 
-// Schema describe IDRol en el contrato.
+// Schema describe IDRol en el contrato
 func (IDRol) Schema(huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Format: "uuid", Examples: []any{ejemploIDRol}}
 }
 
-// CodigoPermiso es un permiso con formato <recurso>:<accion>.
+// CodigoPermiso es un permiso con formato <recurso>:<accion>
 type CodigoPermiso string
 
-// Schema describe CodigoPermiso en el contrato.
+// Schema describe CodigoPermiso en el contrato
 func (CodigoPermiso) Schema(huma.Registry) *huma.Schema {
 	maximo := 80
 	return &huma.Schema{
@@ -50,20 +50,20 @@ func (CodigoPermiso) Schema(huma.Registry) *huma.Schema {
 	}
 }
 
-// conMinimoUnCampo agrega minProperties: 1 a un esquema de PATCH.
+// conMinimoUnCampo agrega minProperties: 1 a un esquema de PATCH
 func conMinimoUnCampo(s *huma.Schema) *huma.Schema {
 	uno := 1
 	s.MinProperties = &uno
 	return s
 }
 
-// RolResumen es la referencia a un rol junto a un usuario.
+// RolResumen es la referencia a un rol junto a un usuario
 type RolResumen struct {
 	ID     string `json:"id" format:"uuid" example:"11111111-1111-4111-8111-111111111111"`
 	Nombre string `json:"nombre" example:"administrador"`
 }
 
-// Usuario es la vista pública de una cuenta.
+// Usuario es la vista pública de una cuenta
 type Usuario struct {
 	ID            string       `json:"id" format:"uuid" example:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"`
 	Correo        string       `json:"correo" format:"email" example:"admin@dev.local"`
@@ -74,7 +74,7 @@ type Usuario struct {
 	ActualizadoEn time.Time    `json:"actualizado_en"`
 }
 
-// UsuarioActual es el usuario de la sesión con sus permisos efectivos.
+// UsuarioActual es el usuario de la sesión con sus permisos efectivos
 type UsuarioActual struct {
 	Usuario
 	Permisos []string  `json:"permisos" example:"[\"perfiles:operar\",\"roles:administrar\",\"usuarios:administrar\"]"`
@@ -100,8 +100,8 @@ func aRolesResumen(roles []service.RolResumen) []RolResumen {
 	return resultado
 }
 
-// aUUIDs convierte IDs que el contrato ya validó. Si aun así uno no se puede leer,
-// queda como uuid.Nil, que no corresponde a ningún rol (el service responde 422).
+// aUUIDs convierte IDs que el contrato ya validó, si aun así uno no se puede leer,
+// queda como uuid.Nil, que no corresponde a ningún rol (el service responde 422)
 func aUUIDs(ids []IDRol) []uuid.UUID {
 	resultado := make([]uuid.UUID, 0, len(ids))
 	for _, id := range ids {
@@ -110,7 +110,7 @@ func aUUIDs(ids []IDRol) []uuid.UUID {
 	return resultado
 }
 
-// aUUID lee un UUID sin hacer panic: un valor ilegible queda como uuid.Nil.
+// aUUID lee un UUID sin hacer panic, un valor ilegible queda como uuid.Nil
 func aUUID(valor string) uuid.UUID {
 	id, err := uuid.Parse(valor)
 	if err != nil {
@@ -127,8 +127,8 @@ func aTextos(permisos []CodigoPermiso) []string {
 	return resultado
 }
 
-// EntradaID es el parámetro {id} de las rutas. Es exportado porque Huma solo lee
-// parámetros de structs embebidos exportados.
+// EntradaID es el parámetro {id} de las rutas, es exportado porque Huma solo lee
+// parámetros de structs embebidos exportados
 type EntradaID struct {
 	ID string `path:"id" format:"uuid" doc:"Identificador UUID" example:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"`
 }
@@ -137,8 +137,8 @@ func (e EntradaID) uuid() uuid.UUID {
 	return aUUID(e.ID)
 }
 
-// traducirError convierte un error del service en una respuesta RFC 9457. Los errores
-// desconocidos se registran en el log y se responden como 500 sin detalles.
+// traducirError convierte un error del service en una respuesta RFC 9457, los errores
+// desconocidos se registran en el log y se responden como 500 sin detalles
 func traducirError(err error) error {
 	var negocio *service.ErrorNegocio
 	if !errors.As(err, &negocio) {

@@ -42,7 +42,6 @@ jobs:
       - run: pnpm audit --audit-level high
       # Mientras no existan los e2e (Hito 2), la cobertura sale de las pruebas de Go
       - run: pnpm test:api:cobertura
-      # Pruebas del frontend con cobertura lcov (apps/web/coverage/lcov.info) y del spa-server
       - run: pnpm test:web
       - run: pnpm test:spa
       - run: pnpm build:web

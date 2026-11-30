@@ -10,7 +10,7 @@ import (
 
 // --- Structs del contrato ---
 
-// SolicitudSesion son las credenciales del login.
+// SolicitudSesion son las credenciales del login
 type SolicitudSesion struct {
 	Correo     string `json:"correo" format:"email" maxLength:"254" example:"admin@dev.local"`
 	Contrasena string `json:"contrasena" minLength:"1" maxLength:"72" example:"admin-dev-local"`
@@ -33,7 +33,7 @@ type salidaCerrarSesion struct {
 	SetCookie http.Cookie `header:"Set-Cookie" doc:"Borra la cookie sesion (Max-Age=0)"`
 }
 
-// Renovacion informa cuándo vence el token renovado.
+// Renovacion informa cuándo vence el token renovado
 type Renovacion struct {
 	ExpiraEn time.Time `json:"expira_en" doc:"Momento en que vence el token nuevo"`
 }
@@ -43,7 +43,7 @@ type salidaRenovacion struct {
 	Body      Renovacion
 }
 
-// SolicitudCambioContrasena pide cambiar la contraseña propia.
+// SolicitudCambioContrasena pide cambiar la contraseña propia
 type SolicitudCambioContrasena struct {
 	ContrasenaActual string `json:"contrasena_actual" minLength:"1" maxLength:"72" example:"admin-dev-local"`
 	ContrasenaNueva  string `json:"contrasena_nueva" minLength:"8" maxLength:"72" example:"una-clave-nueva-segura"`
@@ -53,7 +53,7 @@ type entradaCambioContrasena struct {
 	Body SolicitudCambioContrasena
 }
 
-// JWK es una llave pública RSA (RFC 7517).
+// JWK es una llave pública RSA (RFC 7517)
 type JWK struct {
 	Kty string `json:"kty" enum:"RSA"`
 	Use string `json:"use" enum:"sig"`
@@ -63,7 +63,7 @@ type JWK struct {
 	E   string `json:"e" example:"AQAB" doc:"Exponente RSA en base64url"`
 }
 
-// JWKS es el conjunto de llaves públicas (RFC 7517).
+// JWKS es el conjunto de llaves públicas (RFC 7517)
 type JWKS struct {
 	Keys []JWK `json:"keys"`
 }
@@ -172,7 +172,7 @@ func registrarSesiones(api huma.API, s ServicioSesiones) {
 	})
 }
 
-// segundosHasta calcula el Max-Age de la cookie para que venza junto con el token.
+// segundosHasta calcula el Max-Age de la cookie para que venza junto con el token
 func segundosHasta(t time.Time) int {
 	return max(int(time.Until(t).Seconds()), 1)
 }

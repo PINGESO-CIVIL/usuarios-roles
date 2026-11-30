@@ -11,16 +11,16 @@ import (
 	"github.com/google/uuid"
 )
 
-// patronPermiso es el formato <recurso>:<accion> que aceptan los roles y los tokens.
+// patronPermiso es el formato <recurso>:<accion> que aceptan los roles y los tokens
 var patronPermiso = regexp.MustCompile(`^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$`)
 
-// Largos de contraseña: bcrypt ignora lo que pasa de 72 bytes.
+// Largos de contraseña, bcrypt ignora lo que pasa de 72 bytes
 const (
 	largoMinimoContrasena = 8
 	largoMaximoContrasena = 72
 )
 
-// normalizarCorreo quita espacios y pasa a minúsculas: el correo es único sin distinguirlas.
+// normalizarCorreo quita espacios y pasa a minúsculas, el correo es único sin distinguirlas
 func normalizarCorreo(correo string) string {
 	return strings.ToLower(strings.TrimSpace(correo))
 }
@@ -33,7 +33,7 @@ func validarContrasenaNueva(contrasena string) error {
 	return nil
 }
 
-// normalizarPermisos valida el formato, quita repetidos y ordena.
+// normalizarPermisos valida el formato, quita repetidos y ordena
 func normalizarPermisos(permisos []string) ([]string, error) {
 	for _, p := range permisos {
 		if !patronPermiso.MatchString(p) {
@@ -43,14 +43,14 @@ func normalizarPermisos(permisos []string) ([]string, error) {
 	return unicosOrdenados(permisos), nil
 }
 
-// unicosOrdenados devuelve una copia ordenada y sin repetidos; nunca nil.
+// unicosOrdenados devuelve una copia ordenada y sin repetidos, nunca nil
 func unicosOrdenados(valores []string) []string {
 	resultado := append([]string{}, valores...)
 	slices.Sort(resultado)
 	return slices.Compact(resultado)
 }
 
-// rolesDeUsuario resuelve los roles de un usuario. Ignora IDs de roles que ya no existen.
+// rolesDeUsuario resuelve los roles de un usuario, ignora IDs de roles que ya no existen
 func rolesDeUsuario(ctx context.Context, roles AlmacenRoles, ids []uuid.UUID) ([]Rol, error) {
 	resultado := make([]Rol, 0, len(ids))
 	for _, id := range ids {
@@ -67,7 +67,7 @@ func rolesDeUsuario(ctx context.Context, roles AlmacenRoles, ids []uuid.UUID) ([
 	return resultado, nil
 }
 
-// verificarRolesExisten comprueba que cada ID corresponda a un rol y quita repetidos.
+// verificarRolesExisten comprueba que cada ID corresponda a un rol y quita repetidos
 func verificarRolesExisten(ctx context.Context, roles AlmacenRoles, ids []uuid.UUID) ([]uuid.UUID, error) {
 	unicos := make([]uuid.UUID, 0, len(ids))
 	for _, id := range ids {
@@ -101,7 +101,7 @@ func nombres(roles []Rol) []string {
 	return resultado
 }
 
-// permisosEfectivos es la unión ordenada de los permisos de los roles.
+// permisosEfectivos es la unión ordenada de los permisos de los roles
 func permisosEfectivos(roles []Rol) []string {
 	var todos []string
 	for _, r := range roles {
@@ -110,7 +110,7 @@ func permisosEfectivos(roles []Rol) []string {
 	return unicosOrdenados(todos)
 }
 
-// detalle arma la vista pública del usuario.
+// detalle arma la vista pública del usuario
 func detalle(ctx context.Context, roles AlmacenRoles, u Usuario) (UsuarioDetalle, []Rol, error) {
 	rs, err := rolesDeUsuario(ctx, roles, u.RolIDs)
 	if err != nil {
@@ -122,7 +122,7 @@ func detalle(ctx context.Context, roles AlmacenRoles, u Usuario) (UsuarioDetalle
 	}, rs, nil
 }
 
-// noEncontrado traduce ErrNoEncontrado del store a un mensaje para el cliente.
+// noEncontrado traduce ErrNoEncontrado del store a un mensaje para el cliente
 func noEncontrado(err error, mensaje string) error {
 	if errors.Is(err, ErrNoEncontrado) {
 		return nuevoError(ErrNoEncontrado, mensaje)

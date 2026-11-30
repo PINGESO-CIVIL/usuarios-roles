@@ -27,7 +27,7 @@ func raizDePrueba(t *testing.T) string {
 	escribir("index.html", "<!doctype html><title>app</title>")
 	escribir("assets/app-abc123.js", "console.log(1)")
 	escribir("mockServiceWorker.js", "// worker")
-	// Un archivo fuera de la raíz que no se debe poder leer.
+	// Un archivo fuera de la raíz que no se debe poder leer
 	if err := os.WriteFile(filepath.Join(filepath.Dir(raiz), "secreto.txt"), []byte("contenido-secreto"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestAssetsInmutablesYSinFallback(t *testing.T) {
 		t.Errorf("Content-Type = %q", got)
 	}
 
-	// Un asset que no existe es un 404, no el index.html (evita servir HTML como JS).
+	// Un asset que no existe es un 404, no el index.html (evita servir HTML como JS)
 	resp, _ = pedir(t, http.MethodGet, srv.URL+"/assets/no-existe.js")
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("asset inexistente: estado %d", resp.StatusCode)
@@ -195,7 +195,7 @@ func TestReenviaApiYWellKnownAlBackend(t *testing.T) {
 	if strings.Join(vistas, "|") != strings.Join(esperado, "|") {
 		t.Errorf("el backend vio %v, se esperaba %v", vistas, esperado)
 	}
-	// El backend recibe el Host del navegador, no su nombre interno.
+	// El backend recibe el Host del navegador, no su nombre interno
 	for _, host := range hosts {
 		if host != strings.TrimPrefix(srv.URL, "http://") {
 			t.Errorf("Host reenviado = %q, se esperaba %q", host, srv.URL)

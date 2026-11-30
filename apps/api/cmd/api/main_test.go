@@ -41,13 +41,13 @@ func TestEscribirContratoEnArchivo(t *testing.T) {
 	}
 }
 
-// variablesDelServicio son todas las variables que lee config.Cargar.
+// variablesDelServicio son todas las variables que lee config.Cargar
 var variablesDelServicio = []string{
 	"API_PORT", "API_ENV", "DATABASE_URL", "FRONTEND_URL", "TZ",
 	"JWT_EMISOR", "JWT_AUDIENCIA", "JWT_TTL", "JWT_LLAVE_PRIVADA_ARCHIVO",
 }
 
-// definirEntornoValido deja una configuración completa de pruebas, con API_ENV=test.
+// definirEntornoValido deja una configuración completa de pruebas, con API_ENV=test
 func definirEntornoValido(t *testing.T) {
 	t.Helper()
 	t.Setenv("API_PORT", "0") // puerto 0: el sistema elige uno libre

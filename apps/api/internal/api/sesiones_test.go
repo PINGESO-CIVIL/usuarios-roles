@@ -134,7 +134,7 @@ func TestUsuarioSinPermisoRecibe403(t *testing.T) {
 	if !strings.Contains(r.json()["detail"].(string), "usuarios:administrar") {
 		t.Fatalf("el 403 debe nombrar el permiso que falta: %s", r.Body.String())
 	}
-	// El operador tampoco puede asignar roles (MF-21).
+	// El operador tampoco puede asignar roles
 	s.llamar(peticion{metodo: http.MethodPut, ruta: "/api/usuarios/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/roles",
 		cookie: s.comoOperador(), cuerpo: map[string]any{"roles": []string{ejemploIDRol}}}).
 		esperar(http.StatusForbidden)

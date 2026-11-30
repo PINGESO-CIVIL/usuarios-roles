@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// definirEntorno deja todas las variables obligatorias con valores válidos.
+// definirEntorno deja todas las variables obligatorias con valores válidos
 func definirEntorno(t *testing.T) {
 	t.Helper()
 	t.Setenv("API_PORT", "8080")

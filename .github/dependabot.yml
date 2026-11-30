@@ -1,4 +1,3 @@
-# Dependabot abre los PR de actualización. Nadie sube versiones a mano en un PR de funcionalidad.
 version: 2
 updates:
   - package-ecosystem: gomod

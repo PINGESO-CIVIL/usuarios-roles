@@ -10,7 +10,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 )
 
-// Perfil es la ficha genérica de un usuario.
+// Perfil es la ficha genérica de un usuario
 type Perfil struct {
 	UsuarioID     string         `json:"usuario_id" format:"uuid" example:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"`
 	Nombre        string         `json:"nombre" example:"Ana"`
@@ -32,7 +32,7 @@ type salidaPerfil struct {
 	Body Perfil
 }
 
-// DatosPerfil es el perfil completo que se guarda.
+// DatosPerfil es el perfil completo que se guarda
 type DatosPerfil struct {
 	Nombre    string         `json:"nombre" minLength:"1" maxLength:"80" example:"Ana"`
 	Apellido  string         `json:"apellido" minLength:"1" maxLength:"80" example:"Pérez"`

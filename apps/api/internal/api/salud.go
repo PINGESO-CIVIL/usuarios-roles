@@ -8,17 +8,17 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// tiempoMaximoPing es cuánto espera /readyz a que PostgreSQL conteste.
+// tiempoMaximoPing es cuánto espera /readyz a que PostgreSQL conteste
 const tiempoMaximoPing = 2 * time.Second
 
-// SaludRespuesta es la respuesta de /healthz y /readyz.
+// SaludRespuesta es la respuesta de /healthz y /readyz
 type SaludRespuesta struct {
 	Body struct {
 		Estado string `json:"estado" example:"ok" doc:"Estado del servicio"`
 	}
 }
 
-// registrarSalud agrega los endpoints de salud, que no requieren autenticación.
+// registrarSalud agrega los endpoints de salud, que no requieren autenticación
 func registrarSalud(api huma.API, bd VerificadorBD) {
 	huma.Register(api, publica(huma.Operation{
 		OperationID: "verificarVida",

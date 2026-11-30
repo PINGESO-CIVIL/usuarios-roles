@@ -9,44 +9,44 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 )
 
-// Valores de x-permiso que no son un permiso <recurso>:<accion>.
+// Valores de x-permiso que no son un permiso <recurso>:<accion>
 const (
 	permisoPublico     = "publico"
 	permisoAutenticado = "autenticado"
 )
 
-// Claves de Operation.Metadata que lee el middleware.
+// Claves de Operation.Metadata que lee el middleware
 const (
 	metaPermiso       = "permiso"
 	metaPermitePropio = "permitePropioUsuario"
 )
 
-// nombreCookie es la cookie que lleva el JWT en el navegador.
+// nombreCookie es la cookie que lleva el JWT en el navegador
 const nombreCookie = "sesion"
 
-// publica marca una operación sin autenticación.
+// publica marca una operación sin autenticación
 func publica(op huma.Operation) huma.Operation {
 	return conPermiso(op, permisoPublico, false)
 }
 
-// autenticada exige un token válido, sin permiso específico.
+// autenticada exige un token válido, sin permiso específico
 func autenticada(op huma.Operation) huma.Operation {
 	return conPermiso(op, permisoAutenticado, false)
 }
 
-// requiere exige un token válido con el permiso indicado.
+// requiere exige un token válido con el permiso indicado
 func requiere(op huma.Operation, permiso string) huma.Operation {
 	return conPermiso(op, permiso, false)
 }
 
-// requiereOPropio exige el permiso, salvo que el usuario actúe sobre sí mismo.
-// El middleware solo exige el token; el service decide si es el propio usuario.
+// requiereOPropio exige el permiso, salvo que el usuario actúe sobre sí mismo
+// El middleware solo exige el token; el service decide si es el propio usuario
 func requiereOPropio(op huma.Operation, permiso string) huma.Operation {
 	return conPermiso(op, permiso, true)
 }
 
 // conPermiso deja el permiso visible en el contrato (security y x-permiso) y en
-// Metadata, donde lo lee el middleware.
+// Metadata, donde lo lee el middleware
 func conPermiso(op huma.Operation, permiso string, propio bool) huma.Operation {
 	op.Metadata = map[string]any{metaPermiso: permiso, metaPermitePropio: propio}
 	op.Extensions = map[string]any{"x-permiso": permiso}
@@ -65,8 +65,8 @@ func conPermiso(op huma.Operation, permiso string, propio bool) huma.Operation {
 }
 
 // middlewareAutenticacion lee el token del header Authorization (Bearer) o de la cookie,
-// lo valida, deja la sesión en el contexto y aplica el permiso de la operación.
-// Una operación sin permiso declarado se trata como "autenticado": falla cerrado.
+// lo valida, deja la sesión en el contexto y aplica el permiso de la operación
+// Una operación sin permiso declarado se trata como "autenticado", falla cerrado
 func middlewareAutenticacion(api huma.API, sesiones ServicioSesiones) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		permiso, _ := ctx.Operation().Metadata[metaPermiso].(string)
@@ -98,8 +98,8 @@ func middlewareAutenticacion(api huma.API, sesiones ServicioSesiones) func(huma.
 	}
 }
 
-// extraerToken prefiere Authorization: Bearer (llamadas entre servicios) y si no
-// viene usa la cookie de sesión (navegador).
+// extraerToken prefiere Authorization: Bearer y si no
+// viene usa la cookie de sesión
 func extraerToken(ctx huma.Context) string {
 	if valor := ctx.Header("Authorization"); valor != "" {
 		esquema, token, ok := strings.Cut(valor, " ")
@@ -115,8 +115,8 @@ func extraerToken(ctx huma.Context) string {
 	return cookie.Value
 }
 
-// cookieSesion arma la cookie con el token. Secure también en desarrollo: los
-// navegadores y curl tratan http://localhost como origen seguro.
+// cookieSesion arma la cookie con el token, secure también en desarrollo, los
+// navegadores y curl tratan http://localhost como origen seguro
 func cookieSesion(token string, maxAge int) http.Cookie {
 	return http.Cookie{
 		Name:     nombreCookie,

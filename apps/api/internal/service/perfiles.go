@@ -6,20 +6,20 @@ import (
 	"github.com/google/uuid"
 )
 
-// Perfiles administra el perfil genérico de cada usuario.
+// Perfiles administra el perfil genérico de cada usuario
 type Perfiles struct {
 	perfiles AlmacenPerfiles
 	usuarios AlmacenUsuarios
 	ahora    Reloj
 }
 
-// NuevoPerfiles arma el service.
+// NuevoPerfiles arma el service
 func NuevoPerfiles(perfiles AlmacenPerfiles, usuarios AlmacenUsuarios, ahora Reloj) *Perfiles {
 	return &Perfiles{perfiles: perfiles, usuarios: usuarios, ahora: ahora}
 }
 
-// Obtener devuelve el perfil de un usuario. Lo puede ver el propio usuario o quien
-// tenga perfiles:operar.
+// Obtener devuelve el perfil de un usuario, lo puede ver el propio usuario o quien
+// tenga perfiles:operar
 func (s *Perfiles) Obtener(ctx context.Context, usuarioID uuid.UUID) (Perfil, error) {
 	if err := s.autorizar(ctx, usuarioID); err != nil {
 		return Perfil{}, err
@@ -31,7 +31,7 @@ func (s *Perfiles) Obtener(ctx context.Context, usuarioID uuid.UUID) (Perfil, er
 	return p, noEncontrado(err, "El usuario todavía no tiene perfil")
 }
 
-// Guardar crea o reemplaza el perfil completo de un usuario.
+// Guardar crea o reemplaza el perfil completo de un usuario
 func (s *Perfiles) Guardar(ctx context.Context, p Perfil) (Perfil, error) {
 	if err := s.autorizar(ctx, p.UsuarioID); err != nil {
 		return Perfil{}, err

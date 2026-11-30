@@ -1,26 +1,29 @@
 # JWT de prueba para los otros grupos
 
-Esta guía explica cómo obtener tokens válidos del servicio de identidad (grupo 6) y cómo
-validarlos en tu servicio. Los tokens son reales: van firmados con RS256 y se validan con
-el JWKS publicado, igual que en producción. Lo único simulado es el almacenamiento: los
-usuarios viven en memoria y se pierden al reiniciar.
+Explica cómo conseguir tokens del servicio de Usuarios y Roles y cómo
+validarlos en tu servicio. Por ahora los usuarios se guardan en memoria, así que se pierden al
+reiniciar.
 
-El contrato completo está en [`contracts/openapi.yaml`](../contracts/openapi.yaml). Cópialo a
-`contracts/externos/identidad.yaml` en tu repo.
+- Repositorio: <https://github.com/PINGESO-CIVIL/usuarios-roles>
+- Contrato: [`contracts/openapi.yaml`](../contracts/openapi.yaml). Cópialo a
+  `contracts/externos/usuarios-roles.yaml` en tu repositorio.
 
 ## 1. Levantar el servicio
 
-Con Docker Compose, desde la raíz de este repo:
+Con Docker Compose, desde la raíz del repositorio:
 
 ```bash
 cp .env.example .env
-# Completa POSTGRES_PASSWORD y DATABASE_URL. Deja JWT_LLAVE_PRIVADA_ARCHIVO vacía:
-# en dev el servicio genera una llave en memoria al arrancar.
+# Completa POSTGRES_PASSWORD y la misma contraseña en DATABASE_URL.
+# Deja JWT_LLAVE_PRIVADA_ARCHIVO vacía: en dev el servicio genera su propia llave.
 docker compose up -d --build
 ```
 
-La API queda en `http://localhost:5161`, y la documentación interactiva en
-`http://localhost:5161/api/docs`.
+| Qué                       | Dirección                        |
+| ------------------------- | -------------------------------- |
+| API                       | `http://localhost:5161`          |
+| Documentación interactiva | `http://localhost:5161/api/docs` |
+| Aplicación web (login)    | `http://localhost:5160`          |
 
 Sin Docker, con Go 1.26:
 
@@ -32,20 +35,25 @@ JWT_EMISOR=pingeso-identidad JWT_AUDIENCIA=pingeso JWT_TTL=15m \
 go run ./cmd/api
 ```
 
-En Windows usa PowerShell (`$env:TZ='America/Santiago'`, y así con cada variable), porque Git
-Bash no le pasa `TZ` a los programas de Windows. La base de datos no se usa todavía; solo
-`/readyz` la consulta.
+En Windows usa PowerShell y define cada variable con `$env:`, por ejemplo
+`$env:TZ='America/Santiago'`, git Bash no le pasa `TZ` a los programas de Windows. Sin Docker
+no hace falta una base de datos real: por ahora solo la consulta `/readyz`.
 
-> **Ojo con la llave temporal.** Si `JWT_LLAVE_PRIVADA_ARCHIVO` está vacía, cada reinicio genera
-> una llave nueva con otro `kid` y los tokens anteriores dejan de valer. `keyfunc` vuelve a
-> descargar el JWKS cuando ve un `kid` desconocido, así que basta con pedir un token nuevo.
-> Si necesitas tokens estables entre reinicios, genera una llave fija:
-> `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secretos/jwt.pem`
-> y apunta `JWT_LLAVE_PRIVADA_ARCHIVO` a ese archivo. `.secretos/` y `*.pem` no se suben al repo.
+**Sobre la llave de firma:** si `JWT_LLAVE_PRIVADA_ARCHIVO` está vacía, cada reinicio crea una
+llave nueva con otro `kid`, y los tokens anteriores dejan de servir. Basta con pedir un token
+nuevo, `keyfunc` vuelve a descargar el JWKS cuando ve un `kid` que no conoce. Si necesitas que
+los tokens sigan sirviendo después de reiniciar, crea una llave fija y apunta la variable a ese
+archivo:
 
-## 2. Usuarios seed
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secretos/jwt.pem
+```
 
-Existen solo con `API_ENV=dev` o `test`. Las contraseñas son públicas a propósito.
+`.secretos/` y los archivos `*.pem` no se suben al repositorio.
+
+## 2. Usuarios de prueba
+
+Solo existen con `API_ENV=dev` o `test`.
 
 | Correo               | Contraseña           | Rol             | ID del usuario                         |
 | -------------------- | -------------------- | --------------- | -------------------------------------- |
@@ -57,14 +65,14 @@ Existen solo con `API_ENV=dev` o `test`. Las contraseñas son públicas a propó
 | --------------- | -------------------------------------- | -------------------------------------------------------------- |
 | `administrador` | `11111111-1111-4111-8111-111111111111` | `perfiles:operar`, `roles:administrar`, `usuarios:administrar` |
 | `operador`      | `22222222-2222-4222-8222-222222222222` | `perfiles:operar`                                              |
-| `usuario`       | `33333333-3333-4333-8333-333333333333` | ninguno: solo su sesión y su perfil                            |
+| `usuario`       | `33333333-3333-4333-8333-333333333333` | Ninguno: solo ve su sesión y su perfil                         |
 
-## 3. Obtener un token
+## 3. Conseguir un token
 
-### Opción A: login, igual que el navegador
+### Opción A: iniciar sesión, como lo hace el navegador
 
-El login deja el token en la cookie `sesion` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) y
-**no** lo devuelve en el body.
+El login guarda el token en la cookie `sesion` (`HttpOnly`, `Secure`, `SameSite=Lax`,
+`Path=/`) y no lo devuelve en el body.
 
 ```bash
 curl -i -c cookies.txt -H 'Content-Type: application/json' \
@@ -76,9 +84,9 @@ curl -b cookies.txt http://localhost:5161/api/sesiones/actual
 
 ### Opción B: `POST /api/dev/tokens`, para llamadas entre servicios
 
-Existe solo con `API_ENV=dev`; con `test` o `prod` responde 404. Devuelve el token en el body,
-para que lo uses en `Authorization: Bearer`. Acepta los roles seed y, además,
-**permisos de tu propio servicio** en `permisos_extra`.
+Solo existe con `API_ENV=dev`. Con `test` o `prod` responde 404. Devuelve el token en el body
+para que lo uses en `Authorization: Bearer`. Además de los roles de prueba, acepta **permisos
+de tu propio servicio** en `permisos_extra`.
 
 ```bash
 curl -s -H 'Content-Type: application/json' \
@@ -86,19 +94,19 @@ curl -s -H 'Content-Type: application/json' \
   http://localhost:5161/api/dev/tokens
 ```
 
-| Campo            | Obligatorio | Qué hace                                                                                                                    |
-| ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `roles`          | no          | Nombres de roles existentes. Sus permisos entran al token                                                                   |
-| `permisos_extra` | no          | Permisos adicionales con formato `<recurso>:<accion>` (minúsculas)                                                          |
-| `usuario_id`     | no          | UUID que irá en `sub`. Si falta, se inventa uno                                                                             |
-| `duracion`       | no          | Cuánto dura el token: minutos (`1m` a `1440m`) u horas (`1h` a `24h`). Por defecto `15m`. Otro formato o más de 24 h da 422 |
+| Campo            | Obligatorio | Para qué sirve                                                                                                                       |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `roles`          | No          | Nombres de roles que existen. Sus permisos entran al token                                                                           |
+| `permisos_extra` | No          | Permisos de tu servicio, con el formato `<recurso>:<accion>` en minúsculas                                                           |
+| `usuario_id`     | No          | UUID que irá en `sub`. Si no lo mandas, se inventa uno                                                                               |
+| `duracion`       | No          | Cuánto dura el token: de `1m` a `1440m`, o de `1h` a `24h`. Si no lo mandas, dura `15m`. Con otro formato o más de 24 h responde 422 |
 
-Una `duracion` larga sirve para no pedir un token cada 15 minutos mientras desarrollas. Aun
-así, el token deja de valer si el servicio se reinicia con una llave temporal (sección 1).
+Una `duracion` larga evita pedir un token cada 15 minutos mientras desarrollas. Aun así, el
+token deja de servir si el servicio se reinicia con una llave temporal (sección 1).
 
-Un token con un `usuario_id` inventado sirve para tu servicio. En cambio,
-`GET /api/sesiones/actual` lo rechaza con 401, porque ese usuario no existe aquí. Si necesitas
-que exista, usa uno de los IDs seed.
+Un token con un `usuario_id` inventado sirve para tu servicio, pero `GET /api/sesiones/actual`
+lo rechaza con 401 porque ese usuario no existe aquí. Si necesitas que exista, usa uno de los
+IDs de la sección 2.
 
 Respuesta:
 
@@ -110,13 +118,13 @@ Respuesta:
 }
 ```
 
-Luego, en tus llamadas:
+Después, en tus llamadas:
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:5161/api/sesiones/actual
 ```
 
-## 4. Claims del token
+## 4. Contenido del token
 
 ```json
 // header
@@ -135,31 +143,31 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:5161/api/sesiones/actual
 }
 ```
 
-- `sub` es el UUID del usuario. Úsalo como referencia al usuario en tus datos.
+- `sub` es el UUID del usuario, úsalo para referirte al usuario en tus datos.
 - `aud` es un arreglo con un solo valor.
-- El token del login dura 15 minutos (`JWT_TTL`); los de prueba, lo que pidas en `duracion`
-  (hasta 24 h). No hay refresh real todavía.
-- El token no trae el correo ni otros datos personales. Si los necesitas, pídelos a
+- El token del login dura 15 minutos (`JWT_TTL`). Los de prueba duran lo que pidas en
+  `duracion`, hasta 24 h.
+- El token no trae el correo ni otros datos personales, si los necesitas, pídelos a
   `GET /api/sesiones/actual` con el mismo token.
-- `permisos` es la unión de los permisos de sus roles. **Autoriza siempre por permiso, no por
-  nombre de rol**: los roles los configura cada producto.
-- El `kid` cambia cuando cambia la llave. No lo copies fijo en tu código.
+- `permisos` junta los permisos de todos sus roles. **Autoriza por permiso, no por nombre de
+  rol**, porque los roles los configura cada producto.
+- El `kid` cambia cuando cambia la llave, así que no lo dejes fijo en tu código.
 
 ## 5. Validar el token en tu servicio
 
 Configura `AUTH_JWKS_URL` según dónde corra tu servicio:
 
-| Tu servicio corre en                    | `AUTH_JWKS_URL`                                                      |
-| --------------------------------------- | -------------------------------------------------------------------- |
-| Tu máquina, sin Docker                  | `http://localhost:5161/.well-known/jwks.json`                        |
-| Docker, con este servicio en tu máquina | `http://host.docker.internal:5161/.well-known/jwks.json`             |
-| La misma red de Compose                 | `http://backend:8080/.well-known/jwks.json` (el nombre del servicio) |
+| Tu servicio corre en                       | `AUTH_JWKS_URL`                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------- |
+| Tu computador, sin Docker                  | `http://localhost:5161/.well-known/jwks.json`                        |
+| Docker, con este servicio en tu computador | `http://host.docker.internal:5161/.well-known/jwks.json`             |
+| La misma red de Compose                    | `http://backend:8080/.well-known/jwks.json` (el nombre del servicio) |
 
-El JWKS es público y responde con `Cache-Control: public, max-age=300`. Incluye un campo extra
-`$schema` que agrega Huma; `keyfunc` lo ignora.
+El JWKS es público y responde con `Cache-Control: public, max-age=300`. Trae un campo extra,
+`$schema`, que agrega Huma y que `keyfunc` ignora.
 
-Ejemplo en Go con `github.com/MicahParks/keyfunc/v3 v3.9.1` y `github.com/golang-jwt/jwt/v5 v5.3.1`.
-Lo compilamos y probamos contra un token y un JWKS reales de este servicio:
+Ejemplo en Go con `github.com/MicahParks/keyfunc/v3 v3.9.1` y `github.com/golang-jwt/jwt/v5
+v5.3.1`, probado contra un token y un JWKS de este servicio:
 
 ```go
 package identidad
@@ -175,19 +183,19 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// Claims son los claims que emite el servicio de identidad.
+// Claims son los datos que trae el token del servicio de identidad
 type Claims struct {
 	jwt.RegisteredClaims
 	Roles    []string `json:"roles"`
 	Permisos []string `json:"permisos"`
 }
 
-// Validador valida tokens del servicio de identidad con su JWKS.
+// Validador valida tokens con el JWKS del servicio de identidad
 type Validador struct {
 	jwks keyfunc.Keyfunc
 }
 
-// NuevoValidador descarga el JWKS de AUTH_JWKS_URL y lo mantiene actualizado en segundo plano.
+// NuevoValidador descarga el JWKS de AUTH_JWKS_URL y lo mantiene actualizado
 func NuevoValidador(ctx context.Context, jwksURL string) (*Validador, error) {
 	k, err := keyfunc.NewDefaultCtx(ctx, []string{jwksURL})
 	if err != nil {
@@ -196,7 +204,7 @@ func NuevoValidador(ctx context.Context, jwksURL string) (*Validador, error) {
 	return &Validador{jwks: k}, nil
 }
 
-// Validar comprueba firma RS256, iss, aud y exp, y que el token traiga el permiso pedido.
+// Validar revisa la firma RS256, iss, aud y exp, y que el token traiga el permiso pedido
 func (v *Validador) Validar(token, permiso string) (*Claims, error) {
 	claims := &Claims{}
 	_, err := jwt.ParseWithClaims(token, claims, v.jwks.Keyfunc,
@@ -216,25 +224,27 @@ func (v *Validador) Validar(token, permiso string) (*Claims, error) {
 }
 ```
 
-Cómo leer el token en tu middleware: primero `Authorization: Bearer <token>`, y si no viene, la
-cookie `sesion`. Cuando tu servicio llama a otro, reenvía el mismo token en `Authorization`.
+En tu middleware, lee primero `Authorization: Bearer <token>` y, si no viene, la cookie
+`sesion`. Cuando tu servicio llame a otro, reenvía el mismo token en `Authorization`.
 
-## 6. Errores que vas a ver
+## 6. Errores
 
-Todos los errores son `application/problem+json` (RFC 9457):
+Todos los errores vienen en formato `application/problem+json` (RFC 9457):
 
-| Estado | Cuándo                                                                                               |
-| ------ | ---------------------------------------------------------------------------------------------------- |
-| 401    | Sin token, token inválido o vencido, o credenciales incorrectas en el login                          |
-| 403    | Token válido sin el permiso del endpoint, o login de una cuenta bloqueada o inactiva                 |
-| 404    | Recurso inexistente, o `/api/dev/tokens` fuera de `dev`                                              |
-| 409    | Correo o nombre de rol repetido, rol asignado que se quiere borrar, o quitar al último administrador |
-| 422    | El body o los parámetros no cumplen el contrato                                                      |
+| Estado | Cuándo                                                                                                    |
+| ------ | --------------------------------------------------------------------------------------------------------- |
+| 401    | Sin token, con un token inválido o vencido, o con credenciales incorrectas en el login                    |
+| 403    | El token es válido pero no tiene el permiso del endpoint, o la cuenta del login está bloqueada o inactiva |
+| 404    | El recurso no existe, o se llama a `/api/dev/tokens` fuera de `dev`                                       |
+| 409    | Correo o nombre de rol repetido, se intenta borrar un rol asignado o quitar al último administrador       |
+| 422    | El body o los parámetros no cumplen el contrato                                                           |
 
-## 7. Qué está simulado en el Hito 1
+## 7. Qué falta para el Hito 2
 
-- Los datos viven en memoria y se pierden al reiniciar. PostgreSQL llega en la Tanda 4.
-- `POST /api/sesiones/actual/renovacion` vuelve a emitir el token con los mismos roles y permisos.
-- `PUT /api/sesiones/actual/contrasena` valida el formato, pero no cambia la contraseña.
-- Si se revoca un rol o se bloquea a un usuario, sus tokens ya emitidos siguen valiendo hasta su
-  `exp` (15 minutos como máximo). Es una ventana aceptada.
+- Los datos se guardan en memoria y se pierden al reiniciar. En el Hito 2 pasan a PostgreSQL.
+- `POST /api/sesiones/actual/renovacion` vuelve a emitir el token con los mismos roles y
+  permisos, sin revisar si cambiaron.
+- `PUT /api/sesiones/actual/contrasena` revisa el formato, pero todavía no cambia la
+  contraseña.
+- Si se quita un rol o se bloquea a un usuario, sus tokens ya emitidos siguen sirviendo hasta
+  que vencen (15 minutos como máximo). Es un riesgo aceptado.

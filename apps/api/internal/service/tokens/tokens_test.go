@@ -23,7 +23,7 @@ var (
 	unaVez          sync.Once
 )
 
-// llaveDePrueba genera una sola llave para todo el paquete: crear llaves RSA es lento.
+// llaveDePrueba genera una sola llave para todo el paquete
 func llaveDePrueba(t *testing.T) *Llave {
 	t.Helper()
 	unaVez.Do(func() {
@@ -116,7 +116,7 @@ func TestRechazaTokensInvalidos(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Confusión de algoritmo: HS256 usando la llave pública como secreto compartido.
+	// HS256 usando la llave pública como secreto compartido
 	publicaDER, _ := x509.MarshalPKIXPublicKey(&e.llave.privada.PublicKey)
 	hs := jwt.NewWithClaims(jwt.SigningMethodHS256, claimsBase)
 	hs.Header["kid"] = e.llave.Kid()
@@ -138,7 +138,7 @@ func TestRechazaTokensInvalidos(t *testing.T) {
 	ajeno, _, _ := NuevoEmisor(otraLlave, "pingeso-identidad", "pingeso", 15*time.Minute).
 		ConReloj(func() time.Time { return instante }).Emitir("sujeto", nil, nil)
 
-	// Otra llave que se presenta con el kid propio: la firma no coincide.
+	// Otra llave que se presenta con el kid propio, la firma no coincide
 	suplantado := jwt.NewWithClaims(jwt.SigningMethodRS256, claimsBase)
 	suplantado.Header["kid"] = e.llave.Kid()
 	tokenSuplantado, _ := suplantado.SignedString(otraLlave.privada)
@@ -179,13 +179,13 @@ func TestRechazaTokensInvalidos(t *testing.T) {
 
 func TestAceptaDesfaseDeReloj(t *testing.T) {
 	e := emisorDePrueba(t)
-	// Vencido hace 20 s: dentro del desfase de 30 s.
+	// Vencido hace 20 s: dentro del desfase de 30 s
 	token, _, _ := NuevoEmisor(e.llave, "pingeso-identidad", "pingeso", 15*time.Minute).
 		ConReloj(func() time.Time { return instante.Add(-15*time.Minute - 20*time.Second) }).Emitir("sujeto", nil, nil)
 	if _, err := e.Validar(token); err != nil {
 		t.Fatalf("un desfase de 20 s debe aceptarse: %v", err)
 	}
-	// Emitido 20 s en el futuro (reloj del emisor adelantado).
+	// Emitido 20 s en el futuro (reloj del emisor adelantado)
 	adelantado, _, _ := NuevoEmisor(e.llave, "pingeso-identidad", "pingeso", 15*time.Minute).
 		ConReloj(func() time.Time { return instante.Add(20 * time.Second) }).Emitir("sujeto", nil, nil)
 	if _, err := e.Validar(adelantado); err != nil {

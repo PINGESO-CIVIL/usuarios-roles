@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vitest/config"
 
 // En desarrollo, /api y /.well-known van al backend local (puerto 5161), igual que hace
-// el spa-server en la imagen: el navegador ve un solo origen y la cookie funciona sin CORS.
+// el spa-server en la imagen: el navegador ve un solo origen y la cookie funciona sin CORS
 const backendLocal = "http://127.0.0.1:5161"
 
 export default defineConfig({

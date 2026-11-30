@@ -1,5 +1,5 @@
 /*
- * Tokens de diseño del servicio de identidad.
+ * Tokens de diseño del servicio de identidad
  *
  * Es el único CSS de los microcomponentes. Todo valor visual sale de aquí y queda expuesto
  * como variable CSS en :root, así que un grupo cliente puede sobrescribirlo en su propio CSS,
@@ -8,15 +8,15 @@
  *   :root { --primary: oklch(0.5 0.15 150); --fuente-texto: "Mi Fuente", system-ui; }
  *
  * Los nombres de los colores semánticos siguen la convención de shadcn (--primary,
- * --muted-foreground…) para que src/components/ui funcione sin cambios.
+ * --muted-foreground…) para que src/components/ui funcione sin cambios
  *
  * Modo oscuro: todavía no existe. Cuando se agregue, basta redefinir los tokens semánticos
- * (no las escalas) bajo un selector como [data-tema="oscuro"].
+ * (no las escalas) bajo un selector como [data-tema="oscuro"]
  */
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Escalas: tonos definidos de antemano en OKLCH. Neutros fríos teñidos con el tono de la tinta. */
+/* Escalas de color en OKLCH */
 :root {
   --neutro-0: oklch(1 0 0);
   --neutro-50: oklch(0.985 0.004 262);
@@ -30,7 +30,7 @@
   --neutro-800: oklch(0.29 0.026 262);
   --neutro-900: oklch(0.21 0.024 262);
 
-  /* Tinta de sobre: el azul del patrón de seguridad. Es el color primario. */
+  /* Color primario */
   --tinta-50: oklch(0.97 0.016 262);
   --tinta-100: oklch(0.935 0.033 262);
   --tinta-200: oklch(0.87 0.065 262);
@@ -58,7 +58,7 @@
   --exito-800: oklch(0.38 0.09 155);
 }
 
-/* Tokens semánticos: lo que un cliente normalmente sobrescribe. */
+/* Tokens semánticos: lo que un cliente normalmente sobrescribe */
 :root {
   --background: var(--neutro-50);
   --foreground: var(--neutro-900);
@@ -78,11 +78,11 @@
   --accent-border: var(--tinta-100);
   --destructive: var(--peligro-600);
   --border: var(--neutro-200);
-  /* Borde de inputs: al menos 3:1 contra la tarjeta (WCAG 1.4.11). */
+  /* Borde de inputs: al menos 3:1 contra la tarjeta (WCAG 1.4.11) */
   --input: var(--neutro-500);
   --ring: var(--tinta-500);
 
-  /* Estados: fondo tintado claro + texto oscuro del mismo tono. */
+  /* Estados: fondo tintado claro + texto oscuro del mismo tono */
   --estado-peligro-fondo: var(--peligro-50);
   --estado-peligro-borde: var(--peligro-100);
   --estado-peligro-texto: var(--peligro-800);
@@ -93,11 +93,11 @@
   --estado-exito-borde: var(--exito-100);
   --estado-exito-texto: var(--exito-800);
 
-  /* Patrón del sobre de seguridad: decorativo, nunca lleva texto encima. */
+  /* Patrón del sobre de seguridad: decorativo, nunca lleva texto encima */
   --patron-sobre-fondo: var(--tinta-50);
   --patron-sobre-tinta: var(--tinta-200);
 
-  /* Tipografía: los microcomponentes no cargan fuentes. Ver estilos/fuentes.css. */
+  /* Tipografía: los microcomponentes no cargan fuentes. Ver estilos/fuentes.css */
   --fuente-texto:
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --fuente-mono:
@@ -106,12 +106,12 @@
   /* Forma */
   --radius: 0.5rem;
 
-  /* Movimiento: un solo gesto (abrir el sobre), corto y desactivado con movimiento reducido. */
+  /* Animación: corta y desactivada si el usuario prefiere movimiento reducido */
   --duracion-sobre: 180ms;
   --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Puente hacia Tailwind: utilidades como bg-primary o text-muted-foreground leen estos tokens. */
+/* Puente hacia Tailwind: utilidades como bg-primary o text-muted-foreground leen estos tokens */
 @theme inline {
   --color-*: initial;
   --color-white: var(--neutro-0);
@@ -160,7 +160,7 @@
   --ease-salida: var(--curva-salida);
 }
 
-/* Escalas cerradas: tipografía, pesos y sombras. El espaciado es la grilla de 4 px de Tailwind. */
+/* Escalas de tipografía, pesos y sombras. El espaciado usa la grilla de 4 px de Tailwind */
 @theme {
   --text-*: initial;
   --text-xs: 0.75rem;
@@ -178,13 +178,13 @@
   --text-3xl: 1.875rem;
   --text-3xl--line-height: 2.25rem;
 
-  /* Dos pesos: normal y énfasis. "medium" (lo usa shadcn) cae en énfasis. */
+  /* Dos pesos: normal y énfasis. "medium" (lo usa shadcn) cae en énfasis */
   --font-weight-*: initial;
   --font-weight-normal: 400;
   --font-weight-medium: 600;
   --font-weight-semibold: 600;
 
-  /* Sombras de dos capas, con luz desde arriba, teñidas con el neutro más oscuro. */
+  /* Sombras de dos capas */
   --shadow-*: initial;
   --shadow-xs: 0 1px 2px 0 oklch(0.21 0.024 262 / 0.06);
   --shadow-sm:
@@ -212,10 +212,7 @@
 
 /*
  * Banda del sobre de seguridad. El dibujo es una máscara y el color sale de los tokens
- * (--patron-sobre-tinta sobre --patron-sobre-fondo), así que el cliente puede teñirla.
- *
- * Es CSS estándar con selectores completos (sin @utility ni anidamiento) para que lo
- * entienda también el analizador de SonarQube.
+ * (--patron-sobre-tinta sobre --patron-sobre-fondo), así que el cliente puede teñirla
  */
 @layer components {
   .patron-sobre {
@@ -237,8 +234,8 @@
       opacity var(--duracion-sobre) var(--curva-salida);
   }
 
-  /* Sobre abierto (sesion-actual): la solapa con el patrón se recoge hacia arriba.
-     Sin el fondo tintado, la solapa recogida queda sobre la tarjeta, sin franja vacía. */
+  /* Sobre abierto (sesion-actual): la solapa con el patrón se recoge hacia arriba
+     Sin el fondo tintado, la solapa recogida queda sobre la tarjeta, sin franja vacía */
   .sobre-abierto {
     background-color: transparent;
   }
@@ -248,7 +245,7 @@
     opacity: 0.7;
   }
 
-  /* Contenido que aparece al abrir el sobre. */
+  /* Contenido que aparece al abrir el sobre */
   .contenido-sobre {
     transition:
       transform var(--duracion-sobre) var(--curva-salida),
@@ -257,7 +254,7 @@
 
   /*
    * Punto de partida de las dos animaciones. Tiene que ir DESPUÉS de las reglas de arriba:
-   * la especificidad es la misma y gana la última, así que antes de ellas no animaría.
+   * la especificidad es la misma y gana la última, así que antes de ellas no animaría
    */
   @starting-style {
     .sobre-abierto::before {

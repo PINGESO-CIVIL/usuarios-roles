@@ -15,19 +15,19 @@ import {
   type UsuarioActual,
 } from "./inicio-sesion.api"
 
-/** Largos del contrato (SolicitudSesion en contracts/openapi.yaml). */
+/** Largos del contrato (SolicitudSesion en contracts/openapi.yaml) */
 export const LARGO_MAXIMO_CORREO = 254
 export const LARGO_MAXIMO_CONTRASENA = 72
-/** bcrypt solo admite 72 bytes: una letra con tilde o una ñ ocupa 2. */
+/** bcrypt solo admite 72 bytes: una letra con tilde o una ñ ocupa 2 */
 export const BYTES_MAXIMOS_CONTRASENA = 72
-/** Desde cuántos bytes se avisa que la contraseña se acerca al límite. */
+/** Desde cuántos bytes se avisa que la contraseña se acerca al límite */
 export const BYTES_AVISO_CONTRASENA = 60
 
 const codificador = new TextEncoder()
 export const bytesDe = (texto: string) => codificador.encode(texto).length
 
-// Comprobación básica del format: email del contrato: algo@dominio.cl, sin espacios.
-// Cada etiqueta del dominio excluye el punto, así la regex no hace backtracking.
+// Comprobación básica del format: email del contrato: algo@dominio.cl, sin espacios
+// Cada etiqueta del dominio excluye el punto, así la regex no hace backtracking
 const PATRON_CORREO = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/
 
 export const reglas = {
@@ -54,12 +54,12 @@ export const reglas = {
   },
 } satisfies { [K in keyof SolicitudSesion]: RegisterOptions<SolicitudSesion, K> }
 
-/** Qué decirle a la persona según cómo respondió el servicio. */
+/** Qué decirle a la persona según cómo respondió el servicio */
 export function avisoDeInicioSesion(error: unknown): Aviso | null {
   if (!error) return null
   switch (estadoDe(error)) {
     case 401:
-      // Genérico a propósito: no revela si el correo existe.
+      // Genérico a propósito: no revela si el correo existe
       return {
         titulo: "El correo o la contraseña no son correctos",
         detalle: "Revisa ambos datos e intenta de nuevo.",
@@ -87,7 +87,7 @@ type Opciones = {
   correoInicial?: string
 }
 
-/** Estado del formulario de inicio de sesión. */
+/** Estado del formulario de inicio de sesión */
 export function useInicioSesion({ urlBaseApi, alEntrar, correoInicial }: Opciones) {
   const api = useMemo(() => crearApiInicioSesion(urlBaseApi), [urlBaseApi])
   const [contrasenaVisible, setContrasenaVisible] = useState(false)
@@ -109,7 +109,7 @@ export function useInicioSesion({ urlBaseApi, alEntrar, correoInicial }: Opcione
         const mensaje = campos[campo]
         if (mensaje) formulario.setError(campo, { type: "servidor", message: mensaje })
       }
-      // Con credenciales malas se limpia la contraseña y se vuelve a ella.
+      // Con credenciales malas se limpia la contraseña y se vuelve a ella
       if (estadoDe(error) === 401) {
         formulario.resetField("contrasena")
         formulario.setFocus("contrasena")

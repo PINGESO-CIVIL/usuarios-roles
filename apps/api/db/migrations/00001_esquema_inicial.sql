@@ -1,5 +1,4 @@
--- Esquema inicial del servicio de usuarios y roles.
--- Una migración ya desplegada no se edita: los cambios van en una migración nueva.
+-- Una migración ya desplegada no se edita, los cambios van en una migración nueva
 
 -- +goose Up
 CREATE TABLE usuarios (

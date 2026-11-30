@@ -14,17 +14,23 @@
       { "name": "fetch", "message": "Las llamadas HTTP van solo en archivos *.api.ts." },
       {
         "name": "localStorage",
-        "message": "Prohibido por el DAS §5: la sesión vive en una cookie HttpOnly."
+        "message": "La sesión vive en una cookie HttpOnly: no se guarda en el navegador."
       },
       {
         "name": "sessionStorage",
-        "message": "Prohibido por el DAS §5: la sesión vive en una cookie HttpOnly."
+        "message": "La sesión vive en una cookie HttpOnly: no se guarda en el navegador."
       }
     ],
     "no-restricted-properties": [
       "error",
-      { "property": "localStorage", "message": "Prohibido por el DAS §5." },
-      { "property": "sessionStorage", "message": "Prohibido por el DAS §5." },
+      {
+        "property": "localStorage",
+        "message": "La sesión vive en una cookie HttpOnly: no se guarda en el navegador."
+      },
+      {
+        "property": "sessionStorage",
+        "message": "La sesión vive en una cookie HttpOnly: no se guarda en el navegador."
+      },
       {
         "property": "fetch",
         "message": "Las llamadas HTTP van solo en archivos *.api.ts."
@@ -48,13 +54,25 @@
       "rules": {
         "no-restricted-globals": [
           "error",
-          { "name": "localStorage", "message": "Prohibido por el DAS §5." },
-          { "name": "sessionStorage", "message": "Prohibido por el DAS §5." }
+          {
+            "name": "localStorage",
+            "message": "La sesión vive en una cookie HttpOnly: no se guarda en el navegador."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "La sesión vive en una cookie HttpOnly: no se guarda en el navegador."
+          }
         ],
         "no-restricted-properties": [
           "error",
-          { "property": "localStorage", "message": "Prohibido por el DAS §5." },
-          { "property": "sessionStorage", "message": "Prohibido por el DAS §5." }
+          {
+            "property": "localStorage",
+            "message": "La sesión vive en una cookie HttpOnly: no se guarda en el navegador."
+          },
+          {
+            "property": "sessionStorage",
+            "message": "La sesión vive en una cookie HttpOnly: no se guarda en el navegador."
+          }
         ],
         "no-restricted-imports": "off"
       }
@@ -74,7 +92,7 @@
             "patterns": [
               {
                 "group": ["../*", "../**", "@/componentes/*", "@/componentes"],
-                "message": "Un microcomponente no importa a otro (DAS §3). Lo compartido va en @/components o @/lib."
+                "message": "Un microcomponente no importa a otro. Lo compartido va en @/components o @/lib."
               }
             ]
           }
@@ -90,7 +108,7 @@
             "patterns": [
               {
                 "group": ["../*", "../**", "@/componentes/*", "@/componentes"],
-                "message": "Un microcomponente no importa a otro (DAS §3)."
+                "message": "Un microcomponente no importa a otro."
               }
             ]
           }

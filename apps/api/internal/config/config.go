@@ -1,4 +1,4 @@
-// Paquete config carga y valida la configuración del servicio desde variables de entorno.
+// Paquete config carga y valida la configuración del servicio desde variables de entorno
 package config
 
 import (
@@ -10,13 +10,13 @@ import (
 	"time"
 )
 
-// Límites aceptados para JWT_TTL.
+// Límites aceptados para JWT_TTL
 const (
 	ttlMinimo = time.Minute
 	ttlMaximo = 24 * time.Hour
 )
 
-// Configuracion reúne todas las variables de entorno que necesita el servicio.
+// Configuracion reúne todas las variables de entorno que necesita el servicio
 type Configuracion struct {
 	Puerto      string // API_PORT: puerto interno, siempre 8080
 	Ambiente    string // API_ENV: dev, test o prod
@@ -28,15 +28,15 @@ type Configuracion struct {
 	JWTAudiencia string        // JWT_AUDIENCIA: valor del claim aud
 	JWTTTL       time.Duration // JWT_TTL: duración de cada token, por ejemplo 15m
 	// JWTLlavePrivadaArchivo es la ruta al PEM con la llave RSA de firma
-	// (JWT_LLAVE_PRIVADA_ARCHIVO). Es obligatoria salvo en dev.
+	// (JWT_LLAVE_PRIVADA_ARCHIVO). Es obligatoria salvo en dev
 	JWTLlavePrivadaArchivo string
 }
 
-// ambientesValidos son los únicos valores aceptados para API_ENV.
+// ambientesValidos son los únicos valores aceptados para API_ENV
 var ambientesValidos = []string{"dev", "test", "prod"}
 
 // Cargar lee las variables de entorno y devuelve un error si falta alguna obligatoria
-// o si tiene un valor inválido. El proceso debe terminar si Cargar falla.
+// o si tiene un valor inválido, el proceso debe terminar si Cargar falla
 func Cargar() (Configuracion, error) {
 	cfg := Configuracion{
 		Puerto:                 os.Getenv("API_PORT"),
@@ -66,7 +66,7 @@ func Cargar() (Configuracion, error) {
 			faltantes = append(faltantes, v.nombre)
 		}
 	}
-	// Solo en dev se permite arrancar sin llave: se genera una en memoria.
+	// Solo en dev se permite arrancar sin llave, se genera una en memoria
 	if cfg.Ambiente != "dev" && cfg.JWTLlavePrivadaArchivo == "" {
 		faltantes = append(faltantes, "JWT_LLAVE_PRIVADA_ARCHIVO")
 	}
@@ -89,13 +89,13 @@ func Cargar() (Configuracion, error) {
 	return cfg, nil
 }
 
-// EsProduccion indica si el servicio corre en producción, donde no se publica la documentación.
+// EsProduccion indica si el servicio corre en producción, donde no se publica la documentación
 func (c Configuracion) EsProduccion() bool {
 	return c.Ambiente == "prod"
 }
 
-// EsDesarrollo indica si el servicio corre en desarrollo local: solo ahí existe
-// POST /api/dev/tokens y se permite generar la llave de firma en memoria.
+// EsDesarrollo indica si el servicio corre en desarrollo local, solo ahí existe
+// POST /api/dev/tokens y se permite generar la llave de firma en memoria
 func (c Configuracion) EsDesarrollo() bool {
 	return c.Ambiente == "dev"
 }

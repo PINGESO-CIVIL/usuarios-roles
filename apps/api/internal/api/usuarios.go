@@ -18,7 +18,7 @@ type entradaListarUsuarios struct {
 	Correo string `query:"correo" maxLength:"254" doc:"Filtra por correo (coincidencia parcial, sin distinguir mayúsculas)"`
 }
 
-// Paginacion describe la página devuelta.
+// Paginacion describe la página devuelta
 type Paginacion struct {
 	Pagina       int `json:"pagina" example:"1"`
 	Limite       int `json:"limite" example:"20"`
@@ -26,7 +26,7 @@ type Paginacion struct {
 	TotalPaginas int `json:"total_paginas" example:"3"`
 }
 
-// ListaUsuarios es una página de usuarios.
+// ListaUsuarios es una página de usuarios
 type ListaUsuarios struct {
 	Datos      []Usuario  `json:"datos"`
 	Paginacion Paginacion `json:"paginacion"`
@@ -40,7 +40,7 @@ type salidaUsuario struct {
 	Body Usuario
 }
 
-// SolicitudCrearUsuario son los datos de una cuenta nueva.
+// SolicitudCrearUsuario son los datos de una cuenta nueva
 type SolicitudCrearUsuario struct {
 	Correo     string  `json:"correo" format:"email" maxLength:"254" example:"ana@ejemplo.cl"`
 	Contrasena string  `json:"contrasena" minLength:"8" maxLength:"72" example:"una-clave-segura"`
@@ -51,13 +51,13 @@ type entradaCrearUsuario struct {
 	Body SolicitudCrearUsuario
 }
 
-// CambiosUsuario son los campos que se pueden editar; se envía al menos uno.
+// CambiosUsuario son los campos que se pueden editar; se envía al menos uno
 type CambiosUsuario struct {
 	Correo *string `json:"correo,omitempty" format:"email" maxLength:"254" example:"ana@ejemplo.cl"`
 	Estado *string `json:"estado,omitempty" enum:"activo,bloqueado,inactivo"`
 }
 
-// TransformSchema exige al menos un campo en el contrato.
+// TransformSchema exige al menos un campo en el contrato
 func (CambiosUsuario) TransformSchema(_ huma.Registry, s *huma.Schema) *huma.Schema {
 	return conMinimoUnCampo(s)
 }
@@ -67,7 +67,7 @@ type entradaActualizarUsuario struct {
 	Body CambiosUsuario
 }
 
-// RolesAsignados son los roles de un usuario.
+// RolesAsignados son los roles de un usuario
 type RolesAsignados struct {
 	Roles []RolResumen `json:"roles"`
 }
@@ -76,7 +76,7 @@ type salidaRoles struct {
 	Body RolesAsignados
 }
 
-// AsignacionRoles reemplaza la lista completa de roles de un usuario.
+// AsignacionRoles reemplaza la lista completa de roles de un usuario
 type AsignacionRoles struct {
 	Roles []IDRol `json:"roles" maxItems:"20" uniqueItems:"true" doc:"Lista completa de roles: reemplaza la anterior"`
 }

@@ -9,9 +9,9 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service/tokens"
 )
 
-// Interfaces de los services que usan los handlers. Los handlers no conocen el store.
+// Interfaces de los services que usan los handlers. Los handlers no conocen el store
 
-// ServicioSesiones inicia y cierra sesiones y valida tokens.
+// ServicioSesiones inicia y cierra sesiones y valida tokens
 type ServicioSesiones interface {
 	Iniciar(ctx context.Context, correo, contrasena string) (service.SesionIniciada, error)
 	Autenticar(ctx context.Context, token string) (service.Sesion, error)
@@ -21,12 +21,12 @@ type ServicioSesiones interface {
 	JWKS() []tokens.JWK
 }
 
-// ServicioDesarrollo emite tokens de prueba. Solo existe con API_ENV=dev.
+// ServicioDesarrollo emite tokens de prueba. Solo existe con API_ENV=dev
 type ServicioDesarrollo interface {
 	EmitirTokenPrueba(ctx context.Context, sol service.SolicitudTokenPrueba) (service.TokenEmitido, error)
 }
 
-// ServicioUsuarios administra cuentas y sus roles.
+// ServicioUsuarios administra cuentas y sus roles
 type ServicioUsuarios interface {
 	Listar(ctx context.Context, f service.FiltroUsuarios) (service.PaginaUsuarios, error)
 	Obtener(ctx context.Context, id uuid.UUID) (service.UsuarioDetalle, error)
@@ -37,7 +37,7 @@ type ServicioUsuarios interface {
 	AsignarRoles(ctx context.Context, id uuid.UUID, rolIDs []uuid.UUID) ([]service.RolResumen, error)
 }
 
-// ServicioRoles administra roles y el catálogo de permisos.
+// ServicioRoles administra roles y el catálogo de permisos
 type ServicioRoles interface {
 	Listar(ctx context.Context) ([]service.Rol, error)
 	Obtener(ctx context.Context, id uuid.UUID) (service.Rol, error)
@@ -47,13 +47,13 @@ type ServicioRoles interface {
 	Permisos(ctx context.Context) []service.Permiso
 }
 
-// ServicioPerfiles administra perfiles.
+// ServicioPerfiles administra perfiles
 type ServicioPerfiles interface {
 	Obtener(ctx context.Context, usuarioID uuid.UUID) (service.Perfil, error)
 	Guardar(ctx context.Context, p service.Perfil) (service.Perfil, error)
 }
 
-// Comprobación en compilación de que los services cumplen las interfaces.
+// Comprobación en compilación de que los services cumplen las interfaces
 var (
 	_ ServicioSesiones   = (*service.Sesiones)(nil)
 	_ ServicioDesarrollo = (*service.Sesiones)(nil)

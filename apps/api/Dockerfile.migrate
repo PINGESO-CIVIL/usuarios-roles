@@ -1,9 +1,4 @@
 # syntax=docker/dockerfile:1.7
-# Imagen que solo aplica las migraciones de PostgreSQL con goose y termina.
-# goose se compila desde su propio módulo (herramientas/goose): sus versiones quedan fijadas
-# y verificadas en su go.mod/go.sum, sin entrar al go.mod de la API.
-# No usa `go install …@v3.24.1` porque eso trae dependencias con vulnerabilidades conocidas
-# (docs/decisiones.md, D7).
 FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a AS build
 WORKDIR /src
 COPY apps/api/herramientas/goose/go.mod apps/api/herramientas/goose/go.sum ./

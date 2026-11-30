@@ -23,7 +23,7 @@ var (
 	relojFijo = func() time.Time { return instante }
 )
 
-// entorno reúne los services armados sobre un store en memoria con el seed.
+// entorno reúne los services armados sobre un store en memoria con el seed
 type entorno struct {
 	almacen  *memoria.Memoria
 	sesiones *service.Sesiones
@@ -112,7 +112,7 @@ func TestIniciarSesionConCuentaNoActiva(t *testing.T) {
 	}
 	_, err := e.sesiones.Iniciar(context.Background(), "operador@dev.local", "operador-dev-local")
 	esperar(t, err, service.ErrCuentaNoActiva)
-	// Con la contraseña mala no se revela que está bloqueada.
+	// Con la contraseña mala no se revela que está bloqueada
 	_, err = e.sesiones.Iniciar(context.Background(), "operador@dev.local", "mala")
 	esperar(t, err, service.ErrCredenciales)
 }
@@ -332,14 +332,14 @@ func TestSiempreQuedaUnAdministradorActivo(t *testing.T) {
 	_, err = e.usuarios.AsignarRoles(ctx, memoria.IDUsuarioAdmin, []uuid.UUID{memoria.IDRolUsuario})
 	esperar(t, err, service.ErrConflicto)
 
-	// Con un segundo administrador activo, el primero sí se puede desactivar.
+	// Con un segundo administrador activo, el primero sí se puede desactivar
 	if _, err := e.usuarios.AsignarRoles(ctx, memoria.IDUsuarioOperador, []uuid.UUID{memoria.IDRolAdministrador}); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.usuarios.Desactivar(ctx, memoria.IDUsuarioAdmin); err != nil {
 		t.Fatalf("con otro administrador se debe poder desactivar: %v", err)
 	}
-	// Y ahora el segundo es el último.
+	// Y ahora el segundo es el último
 	esperar(t, e.usuarios.Desactivar(ctx, memoria.IDUsuarioOperador), service.ErrConflicto)
 }
 

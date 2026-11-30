@@ -15,19 +15,19 @@ import {
 } from "./use-sesion-actual"
 
 export type PropsSesionActual = {
-  /** Origen de la API, sin /api (las rutas del contrato ya lo incluyen). "" = mismo origen. */
+  /** Origen de la API, sin /api (las rutas del contrato ya lo incluyen). "" = mismo origen */
   urlBaseApi: string
-  /** Se llama cuando la sesión se cerró (o ya no existía al intentar cerrarla). */
+  /** Se llama cuando la sesión se cerró (o ya no existía al intentar cerrarla) */
   alSalir: () => void
-  /** El usuario que entregó alEntrar de inicio-sesion: evita pedirlo de nuevo. */
+  /** El usuario que entregó alEntrar de inicio-sesion: evita pedirlo de nuevo */
   usuarioInicial?: UsuarioActual
-  /** Se llama una vez cuando el servicio responde que no hay sesión (401). */
+  /** Se llama una vez cuando el servicio responde que no hay sesión (401) */
   alNoHaySesion?: () => void
-  /** QueryClient del host, si quiere compartir caché. Si falta, se usa uno propio. */
+  /** QueryClient del host, si quiere compartir caché. Si falta, se usa uno propio */
   clienteConsultas?: QueryClient
 }
 
-/** Muestra con qué cuenta, roles y permisos está abierta la sesión, y permite cerrarla. */
+/** Muestra con qué cuenta, roles y permisos está abierta la sesión, y permite cerrarla */
 export function SesionActual({ clienteConsultas, ...props }: PropsSesionActual) {
   return (
     <ConConsultas cliente={clienteConsultas}>

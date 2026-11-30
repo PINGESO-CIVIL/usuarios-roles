@@ -22,12 +22,12 @@ type Props = {
   tono: keyof typeof tonos
   titulo: string
   children?: ReactNode
-  /** Botón u otra acción para salir del problema, debajo del texto. */
+  /** Botón u otra acción para salir del problema, debajo del texto */
   accion?: ReactNode
   className?: string
 }
 
-/** Alerta con fondo tintado, ícono y texto: nunca comunica solo con color. */
+/** Alerta con fondo tintado, ícono y texto: nunca comunica solo con color */
 export function Aviso({ tono, titulo, children, accion, className }: Props) {
   const { clases, Icono } = tonos[tono]
   return (

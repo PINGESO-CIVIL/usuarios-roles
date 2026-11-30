@@ -1,7 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import "@/estilos/tema.css"
-// Las fuentes se cargan solo en la app de desarrollo: los microcomponentes no las fuerzan.
+// Las fuentes se cargan solo en la app de desarrollo: los microcomponentes no las fuerzan
 import "@/estilos/fuentes.css"
 import { AppDesarrollo } from "./app-desarrollo"
 

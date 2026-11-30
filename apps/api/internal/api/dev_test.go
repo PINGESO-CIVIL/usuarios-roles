@@ -6,7 +6,7 @@ import (
 )
 
 func TestTokensDePruebaNoExistenFueraDeDesarrollo(t *testing.T) {
-	// Con API_ENV=test o prod, main arma el servidor con RegistrarDev=false.
+	// Con API_ENV=test o prod, main arma el servidor con RegistrarDev=false
 	s := nuevoServidorPrueba(t, opcionesServidor{registrarDev: false})
 	r := s.llamar(peticion{metodo: http.MethodPost, ruta: "/api/dev/tokens", cuerpo: map[string]any{"roles": []string{"administrador"}}})
 	if r.Code != http.StatusNotFound {

@@ -11,19 +11,19 @@ import type { UsuarioActual } from "./inicio-sesion.api"
 import { BYTES_MAXIMOS_CONTRASENA, reglas, useInicioSesion } from "./use-inicio-sesion"
 
 export type PropsInicioSesion = {
-  /** Origen de la API, sin /api (las rutas del contrato ya lo incluyen). "" = mismo origen. */
+  /** Origen de la API, sin /api (las rutas del contrato ya lo incluyen). "" = mismo origen */
   urlBaseApi: string
-  /** Se llama con el usuario cuando el servicio acepta las credenciales y fija la cookie. */
+  /** Se llama con el usuario cuando el servicio acepta las credenciales y fija la cookie */
   alEntrar: (usuario: UsuarioActual) => void
-  /** Correo con el que se rellena el formulario. */
+  /** Correo con el que se rellena el formulario */
   correoInicial?: string
-  /** Título del formulario. Por defecto "Iniciar sesión". */
+  /** Título del formulario. Por defecto "Iniciar sesión" */
   titulo?: string
-  /** QueryClient del host, si quiere compartir caché. Si falta, se usa uno propio. */
+  /** QueryClient del host, si quiere compartir caché. Si falta, se usa uno propio */
   clienteConsultas?: QueryClient
 }
 
-/** Formulario de inicio de sesión con correo y contraseña. */
+/** Formulario de inicio de sesión con correo y contraseña */
 export function InicioSesion({ clienteConsultas, ...props }: PropsInicioSesion) {
   return (
     <ConConsultas cliente={clienteConsultas}>

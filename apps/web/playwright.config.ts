@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test"
 
-// Por defecto la prueba de humo corre contra la app de desarrollo con MSW (pnpm dev).
+// Por defecto la prueba de humo corre contra la app de desarrollo con MSW (pnpm dev)
 // Con E2E_URL apunta a otra instancia, por ejemplo la del Compose:
 //   E2E_URL=http://127.0.0.1:5160 pnpm test:e2e
 const urlExterna = process.env.E2E_URL

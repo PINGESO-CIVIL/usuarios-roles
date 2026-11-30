@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 type Props = Omit<ComponentProps<typeof Button>, "variant" | "size"> & {
-  /** primario: la acción principal (una por vista). secundario: con borde. */
+  /** primario: la acción principal (una por vista). secundario: con borde */
   variante?: "primario" | "secundario"
-  /** Mientras es true, el botón muestra el spinner y no se puede volver a pulsar. */
+  /** Mientras es true, el botón muestra el spinner y no se puede volver a pulsar */
   cargando?: boolean
-  /** Texto que reemplaza a children mientras carga, por ejemplo "Entrando…". */
+  /** Texto que reemplaza a children mientras carga, por ejemplo "Entrando…" */
   textoCargando?: string
 }
 
@@ -17,7 +17,7 @@ const variantes = {
   secundario: "outline",
 } as const
 
-/** Botón de los microcomponentes: alto cómodo para el dedo (40 px) y estado de carga. */
+/** Botón de los microcomponentes, de 40 px de alto y con estado de carga */
 export function Boton({
   variante = "primario",
   cargando = false,
