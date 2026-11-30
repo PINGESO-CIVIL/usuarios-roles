@@ -1,6 +1,4 @@
-// Genera src/mocks/ejemplos.gen.ts con un ejemplo de cada esquema del contrato.
-// Usa los `examples` de contracts/openapi.yaml; si un campo no tiene, pone un valor fijo
-// según su tipo y formato, para que el archivo sea determinista y `git diff` no cambie.
+// Genera src/mocks/ejemplos.gen.ts con un ejemplo de cada esquema del contrato
 import { readFileSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { parse } from "yaml"

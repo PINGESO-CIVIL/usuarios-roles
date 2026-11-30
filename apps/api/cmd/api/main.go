@@ -1,10 +1,9 @@
-// Comando api: arranque del servicio, configuración y manejo de señales.
-//
+// Comando api: arranque del servicio, configuración y manejo de señales
 // Uso:
 //
 //	api                     levanta el servidor HTTP
-//	api openapi             imprime el contrato OpenAPI 3.1 (YAML) en la salida estándar
-//	api openapi <archivo>   escribe el contrato OpenAPI 3.1 (YAML) en el archivo indicado
+//	api openapi             imprime el contrato OpenAPI en la salida estándar
+//	api openapi <archivo>   escribe el contrato OpenAPI en el archivo indicado
 package main
 
 import (
@@ -30,7 +29,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/memoria"
 )
 
-// version se reemplaza al compilar con -ldflags "-X main.version=<sha>".
+// version se reemplaza al compilar con -ldflags "-X main.version=<sha>"
 var version = "dev"
 
 func main() {
@@ -43,11 +42,11 @@ func main() {
 	}
 }
 
-// ejecutar decide qué hacer según los argumentos. Está separada de main para poder probarla.
+// ejecutar decide qué hacer según los argumentos
 func ejecutar(ctx context.Context, args []string, salida io.Writer) error {
 	if len(args) > 0 && args[0] == "openapi" {
 		if len(args) > 1 {
-			// Se escribe directo al archivo para que la terminal de Windows no cambie la codificación.
+			// Se escribe directo al archivo para que la terminal de Windows no cambie la codificación
 			return escribirContrato(args[1])
 		}
 		return imprimirContrato(salida)
@@ -55,9 +54,9 @@ func ejecutar(ctx context.Context, args []string, salida io.Writer) error {
 	return levantarServidor(ctx)
 }
 
-// imprimirContrato escribe el contrato OpenAPI generado desde los structs de internal/api.
+// imprimirContrato escribe el contrato OpenAPI generado desde los structs de internal/api
 func imprimirContrato(salida io.Writer) error {
-	// El contrato incluye POST /api/dev/tokens (etiqueta Desarrollo), aunque en test y prod no exista.
+	// El contrato incluye POST /api/dev/tokens (etiqueta Desarrollo), aunque en test y prod no exista
 	_, humaAPI := api.NuevoServidor(api.Dependencias{PublicarDocs: true, RegistrarDev: true})
 	contrato, err := humaAPI.OpenAPI().YAML()
 	if err != nil {
@@ -67,7 +66,7 @@ func imprimirContrato(salida io.Writer) error {
 	return err
 }
 
-// escribirContrato guarda el contrato en un archivo, con permisos de lectura para todos.
+// escribirContrato guarda el contrato en un archivo, con permisos de lectura para todos
 func escribirContrato(ruta string) error {
 	var contenido bytes.Buffer
 	if err := imprimirContrato(&contenido); err != nil {
@@ -77,7 +76,7 @@ func escribirContrato(ruta string) error {
 }
 
 // levantarServidor carga la configuración, conecta con PostgreSQL y atiende peticiones
-// hasta que se cancele ctx (en main, al recibir SIGINT o SIGTERM).
+// hasta que se cancele ctx
 func levantarServidor(ctx context.Context) error {
 	cfg, err := config.Cargar()
 	if err != nil {
@@ -128,18 +127,17 @@ func levantarServidor(ctx context.Context) error {
 	}
 
 	// Se parte de ctx sin su cancelación: ctx ya fue cancelado por la señal,
-	// pero el cierre ordenado necesita su propio plazo de 10 segundos.
+	// pero el cierre ordenado necesita su propio plazo de 10 segundos
 	ctxCierre, cancelar := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancelar()
 	return servidor.Shutdown(ctxCierre)
 }
 
-// armarDependencias conecta los services con el store en memoria del Hito 1.
-// El seed de desarrollo solo se carga en dev y test: en prod el almacén parte vacío.
+// El seed de desarrollo solo se carga en dev y test, en prod el almacén parte vacío
 func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *tokens.Emisor, logger *slog.Logger) (api.Dependencias, error) {
 	almacen := memoria.Nueva()
 	if cfg.EsProduccion() {
-		logger.Warn("store en memoria sin datos seed: en prod nadie puede iniciar sesión hasta la Tanda 4")
+		logger.Warn("store en memoria sin datos seed: en prod nadie puede iniciar sesión hasta que exista el store de PostgreSQL")
 	} else if err := memoria.CargarSeed(ctx, almacen, bcrypt.DefaultCost); err != nil {
 		return api.Dependencias{}, err
 	}
@@ -159,8 +157,8 @@ func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *to
 	}, nil
 }
 
-// obtenerLlave carga la llave de firma desde JWT_LLAVE_PRIVADA_ARCHIVO. Solo en dev,
-// si la variable falta, genera una llave en memoria y lo avisa en el log.
+// obtenerLlave carga la llave de firma desde JWT_LLAVE_PRIVADA_ARCHIVO, solo en dev,
+// si la variable falta, genera una llave en memoria y lo avisa en el log
 func obtenerLlave(cfg config.Configuracion, logger *slog.Logger) (*tokens.Llave, error) {
 	if cfg.JWTLlavePrivadaArchivo != "" {
 		return tokens.CargarLlave(cfg.JWTLlavePrivadaArchivo)

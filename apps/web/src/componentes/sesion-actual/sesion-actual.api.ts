@@ -6,7 +6,7 @@ export type UsuarioActual = components["schemas"]["UsuarioActual"]
 
 /**
  * Cliente de la API para la sesión actual. Es el único lugar de este microcomponente que
- * hace llamadas HTTP. La cookie `sesion` viaja sola gracias a `credentials: "include"`.
+ * hace llamadas HTTP. La cookie `sesion` viaja sola gracias a `credentials: "include"`
  */
 export function crearApiSesionActual(urlBaseApi: string) {
   const cliente = createClient<paths>({ baseUrl: urlBaseApi, credentials: "include" })

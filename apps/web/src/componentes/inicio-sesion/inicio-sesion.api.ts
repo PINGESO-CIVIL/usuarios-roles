@@ -11,7 +11,7 @@ export type SolicitudSesion = Pick<
 /**
  * Cliente de la API para el inicio de sesión. Es el único lugar de este microcomponente
  * que hace llamadas HTTP. `credentials: "include"` deja que el navegador guarde la cookie
- * `sesion` (HttpOnly) que responde el servicio.
+ * `sesion` (HttpOnly) que responde el servicio
  */
 export function crearApiInicioSesion(urlBaseApi: string) {
   const cliente = createClient<paths>({ baseUrl: urlBaseApi, credentials: "include" })

@@ -28,7 +28,7 @@ const (
 	audienciaPruebas = "pingeso"
 )
 
-// servidorPrueba es la API completa sobre un store en memoria con el seed.
+// servidorPrueba es la API completa sobre un store en memoria con el seed
 type servidorPrueba struct {
 	t       *testing.T
 	handler http.Handler
@@ -72,7 +72,7 @@ func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPr
 	return &servidorPrueba{t: t, handler: handler, emisor: emisor}
 }
 
-// peticion describe una llamada de prueba.
+// peticion describe una llamada de prueba
 type peticion struct {
 	metodo string
 	ruta   string
@@ -115,7 +115,7 @@ func (s *servidorPrueba) llamar(p peticion) respuesta {
 	return respuesta{ResponseRecorder: rec, t: s.t}
 }
 
-// iniciarSesion hace login con un usuario seed y devuelve la cookie.
+// iniciarSesion hace login con un usuario seed y devuelve la cookie
 func (s *servidorPrueba) iniciarSesion(correo, contrasena string) *http.Cookie {
 	s.t.Helper()
 	r := s.llamar(peticion{metodo: http.MethodPost, ruta: "/api/sesiones", cuerpo: map[string]string{

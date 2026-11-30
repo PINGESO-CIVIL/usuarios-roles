@@ -14,7 +14,7 @@ type Props = Omit<ComponentProps<typeof Badge>, "variant"> & {
   tono?: keyof typeof tonos
 }
 
-/** Insignia con fondo tintado y texto oscuro del mismo tono. */
+/** Insignia con fondo tintado y texto oscuro del mismo tono */
 export function Insignia({ tono = "neutro", className, ...props }: Props) {
   return (
     <Badge

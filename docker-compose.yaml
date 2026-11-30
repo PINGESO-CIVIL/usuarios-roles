@@ -41,7 +41,7 @@ services:
       JWT_EMISOR: ${JWT_EMISOR:?falta JWT_EMISOR en .env}
       JWT_AUDIENCIA: ${JWT_AUDIENCIA:?falta JWT_AUDIENCIA en .env}
       JWT_TTL: ${JWT_TTL:?falta JWT_TTL en .env}
-      # Vacía en dev: la API genera una llave en memoria. En test y prod, ruta al PEM montado.
+      # Vacía en dev: la API genera una llave en memoria. En test y prod, ruta al PEM montado
       JWT_LLAVE_PRIVADA_ARCHIVO: ${JWT_LLAVE_PRIVADA_ARCHIVO:-}
     ports:
       - "127.0.0.1:5161:8080"
@@ -56,12 +56,12 @@ services:
       args:
         VERSION: dev
     environment:
-      # El spa-server reenvía /api y /.well-known aquí: el navegador ve un solo origen.
+      # El spa-server reenvía /api y /.well-known aquí: el navegador ve un solo origen
       BACKEND_URL: http://backend:8080
     ports:
       - "127.0.0.1:5160:8080"
     healthcheck:
-      # La imagen es distroless (sin shell ni curl): el mismo binario hace la consulta.
+      # La imagen es distroless (sin shell ni curl): el mismo binario hace la consulta
       test: ["CMD", "/app/spa-server", "salud"]
       interval: 10s
       timeout: 3s

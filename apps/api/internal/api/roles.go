@@ -12,7 +12,7 @@ import (
 
 // --- Structs del contrato ---
 
-// Rol agrupa permisos de este y de otros servicios.
+// Rol agrupa permisos de este y de otros servicios
 type Rol struct {
 	ID            string    `json:"id" format:"uuid" example:"11111111-1111-4111-8111-111111111111"`
 	Nombre        string    `json:"nombre" example:"administrador"`
@@ -33,7 +33,7 @@ type salidaRol struct {
 	Body Rol
 }
 
-// ListaRoles son todos los roles.
+// ListaRoles son todos los roles
 type ListaRoles struct {
 	Datos []Rol `json:"datos"`
 }
@@ -42,7 +42,7 @@ type salidaListaRoles struct {
 	Body ListaRoles
 }
 
-// SolicitudCrearRol son los datos de un rol nuevo.
+// SolicitudCrearRol son los datos de un rol nuevo
 type SolicitudCrearRol struct {
 	Nombre      string          `json:"nombre" pattern:"^[a-z][a-z0-9_]{2,39}$" patternDescription:"minúsculas, números y _; entre 3 y 40 caracteres" example:"recepcionista"`
 	Descripcion string          `json:"descripcion,omitempty" maxLength:"200" example:"Atiende la recepción"`
@@ -53,13 +53,13 @@ type entradaCrearRol struct {
 	Body SolicitudCrearRol
 }
 
-// CambiosRol son los campos que se pueden editar; se envía al menos uno.
+// CambiosRol son los campos que se pueden editar, se envía al menos uno
 type CambiosRol struct {
 	Descripcion *string          `json:"descripcion,omitempty" maxLength:"200"`
 	Permisos    *[]CodigoPermiso `json:"permisos,omitempty" maxItems:"50" uniqueItems:"true"`
 }
 
-// TransformSchema exige al menos un campo en el contrato.
+// TransformSchema exige al menos un campo en el contrato
 func (CambiosRol) TransformSchema(_ huma.Registry, s *huma.Schema) *huma.Schema {
 	return conMinimoUnCampo(s)
 }
@@ -69,13 +69,13 @@ type entradaActualizarRol struct {
 	Body CambiosRol
 }
 
-// Permiso es una entrada del catálogo.
+// Permiso es una entrada del catálogo
 type Permiso struct {
 	Codigo      string `json:"codigo" example:"usuarios:administrar"`
 	Descripcion string `json:"descripcion" example:"Crear, editar, desactivar y listar usuarios"`
 }
 
-// ListaPermisos es el catálogo de permisos propios del servicio.
+// ListaPermisos es el catálogo de permisos propios del servicio
 type ListaPermisos struct {
 	Datos []Permiso `json:"datos"`
 }

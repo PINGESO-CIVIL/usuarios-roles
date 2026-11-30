@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test"
 
-// Prueba de humo de la app de desarrollo: login, errores, sesión actual y cierre.
-// Con CAPTURAS=1 guarda capturas en docs/tandas/tanda-2/ para la documentación.
+// Prueba de humo de login, errores, sesión actual y cierre
+// Con CAPTURAS=1 guarda capturas en docs/capturas/
 const conMocks = !process.env.E2E_URL
 const capturas = process.env.CAPTURAS === "1"
 
 async function capturar(pagina: Page, nombre: string) {
   if (!capturas) return
-  await pagina.screenshot({ path: `../../docs/tandas/tanda-2/${nombre}.png` })
+  await pagina.screenshot({ path: `../../docs/capturas/${nombre}.png` })
 }
 
 async function entrar(pagina: Page, correo: string, contrasena: string) {
@@ -19,7 +19,7 @@ async function entrar(pagina: Page, correo: string, contrasena: string) {
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/")
-  // Sin sesión, la app pasa de sesion-actual (401) al formulario.
+  // Sin sesión, la app pasa de sesion-actual (401) al formulario
   await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible()
 })
 
@@ -67,7 +67,7 @@ test("entra, ve su sesión y la cierra", async ({ page }) => {
   await capturar(page, "05-sesion-actual")
 
   if (!conMocks) {
-    // Con el backend real la sesión vive en la cookie HttpOnly: sobrevive a recargar.
+    // Con el backend real la sesión vive en la cookie HttpOnly, sobrevive a recargar
     const cookies = await page.context().cookies()
     const sesion = cookies.find((cookie) => cookie.name === "sesion")
     expect(sesion).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" })

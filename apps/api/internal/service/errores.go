@@ -2,7 +2,7 @@ package service
 
 import "errors"
 
-// Causas de error del service. La capa HTTP las traduce a códigos de estado.
+// Causas de error del service, la capa HTTP las traduce a códigos de estado
 var (
 	ErrNoEncontrado   = errors.New("no encontrado")
 	ErrConflicto      = errors.New("conflicto")
@@ -13,8 +13,8 @@ var (
 	ErrSinPermiso     = errors.New("sin permiso")
 )
 
-// ErrorNegocio es un error con un mensaje apto para mostrar al cliente.
-// Su causa es una de las variables de arriba.
+// ErrorNegocio es un error con un mensaje apto para mostrar al cliente
+// Su causa es una de las variables de arriba
 type ErrorNegocio struct {
 	causa   error
 	mensaje string
@@ -22,7 +22,7 @@ type ErrorNegocio struct {
 
 func (e *ErrorNegocio) Error() string { return e.mensaje }
 
-// Unwrap permite usar errors.Is contra la causa.
+// Unwrap permite usar errors.Is contra la causa
 func (e *ErrorNegocio) Unwrap() error { return e.causa }
 
 func nuevoError(causa error, mensaje string) error {

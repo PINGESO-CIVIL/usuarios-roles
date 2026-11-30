@@ -15,7 +15,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service/tokens"
 )
 
-// TestTokensDePruebaSoloEnDesarrollo arma el servidor igual que main para cada API_ENV.
+// TestTokensDePruebaSoloEnDesarrollo arma el servidor igual que main para cada API_ENV
 func TestTokensDePruebaSoloEnDesarrollo(t *testing.T) {
 	llave, err := tokens.GenerarLlave()
 	if err != nil {

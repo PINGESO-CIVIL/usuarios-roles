@@ -11,7 +11,7 @@ import (
 )
 
 // escribirLlaveDePrueba genera una llave RSA de 2048 bits, la guarda como PEM PKCS#8
-// en un directorio temporal y devuelve su ruta.
+// en un directorio temporal y devuelve su ruta
 func escribirLlaveDePrueba(t *testing.T) string {
 	t.Helper()
 	llave, err := rsa.GenerateKey(rand.Reader, 2048)

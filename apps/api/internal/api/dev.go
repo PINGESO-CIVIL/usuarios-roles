@@ -10,17 +10,17 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 )
 
-// SolicitudTokenPrueba pide un token de desarrollo.
+// SolicitudTokenPrueba pide un token de desarrollo
 type SolicitudTokenPrueba struct {
 	Roles []string `json:"roles,omitempty" maxItems:"10" uniqueItems:"true" example:"[\"operador\"]" doc:"Nombres de roles existentes; sus permisos entran al token"`
-	// PermisosExtra permite a otros grupos probar sus propios permisos.
+	// PermisosExtra permite a otros grupos probar sus propios permisos
 	PermisosExtra []CodigoPermiso `json:"permisos_extra,omitempty" maxItems:"50" uniqueItems:"true" doc:"Permisos adicionales, por ejemplo de otro servicio"`
 	UsuarioID     *string         `json:"usuario_id,omitempty" format:"uuid" example:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" doc:"Valor de sub. Si falta, se inventa un UUID"`
-	// Duracion admite minutos (1m a 1440m) u horas (1h a 24h). El patrón acota el máximo en el contrato.
+	// Duracion admite minutos (1m a 1440m) u horas (1h a 24h). El patrón acota el máximo en el contrato
 	Duracion *string `json:"duracion,omitempty" pattern:"^(([1-9]|1[0-9]|2[0-4])h|([1-9][0-9]{0,2}|1[0-3][0-9]{2}|14[0-3][0-9]|1440)m)$" patternDescription:"minutos (1m a 1440m) u horas (1h a 24h)" example:"2h" doc:"Duración del token. Por defecto 15m (JWT_TTL); máximo 24h"`
 }
 
-// ClaimsToken es el contenido del JWT emitido.
+// ClaimsToken es el contenido del JWT emitido
 type ClaimsToken struct {
 	Iss      string   `json:"iss" example:"pingeso-identidad"`
 	Sub      string   `json:"sub" format:"uuid"`
@@ -33,7 +33,7 @@ type ClaimsToken struct {
 	Permisos []string `json:"permisos" example:"[\"perfiles:operar\",\"reservas:operar\"]"`
 }
 
-// TokenPrueba es el token de desarrollo y sus claims decodificados.
+// TokenPrueba es el token de desarrollo y sus claims decodificados
 type TokenPrueba struct {
 	Token    string      `json:"token" doc:"JWT RS256 para usar en Authorization: Bearer"`
 	ExpiraEn time.Time   `json:"expira_en"`
@@ -48,7 +48,7 @@ type salidaTokenPrueba struct {
 	Body TokenPrueba
 }
 
-// registrarDesarrollo agrega las rutas que solo existen con API_ENV=dev.
+// registrarDesarrollo agrega las rutas que solo existen con API_ENV=dev
 func registrarDesarrollo(api huma.API, s ServicioDesarrollo) {
 	huma.Register(api, publica(huma.Operation{
 		OperationID: "emitirTokenPrueba",
@@ -67,7 +67,7 @@ func registrarDesarrollo(api huma.API, s ServicioDesarrollo) {
 			sol.UsuarioID = &id
 		}
 		if in.Body.Duracion != nil {
-			// El contrato ya validó el formato; un valor ilegible deja 0 y se usa JWT_TTL.
+			// El contrato ya validó el formato, un valor ilegible deja 0 y se usa JWT_TTL
 			sol.Duracion, _ = time.ParseDuration(*in.Body.Duracion)
 		}
 		emitido, err := s.EmitirTokenPrueba(ctx, sol)

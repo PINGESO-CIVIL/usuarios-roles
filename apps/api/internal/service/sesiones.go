@@ -13,7 +13,7 @@ import (
 )
 
 // Sesiones maneja el inicio y cierre de sesión, la validación de tokens y los
-// tokens de prueba de desarrollo.
+// tokens de prueba de desarrollo
 type Sesiones struct {
 	usuarios     AlmacenUsuarios
 	roles        AlmacenRoles
@@ -22,23 +22,23 @@ type Sesiones struct {
 	hashFicticio []byte
 }
 
-// SesionIniciada es el resultado de un login o una renovación.
+// SesionIniciada es el resultado de un login o una renovación
 type SesionIniciada struct {
 	Usuario UsuarioActual
 	Token   string
 }
 
-// TokenEmitido es un token con sus claims, para renovaciones y tokens de prueba.
+// TokenEmitido es un token con sus claims, para renovaciones y tokens de prueba
 type TokenEmitido struct {
 	Token    string
 	ExpiraEn time.Time
 	Claims   tokens.Claims
 }
 
-// NuevoSesiones arma el service. costoHash es el costo de bcrypt.
+// NuevoSesiones arma el service, costoHash es el costo de bcrypt
 func NuevoSesiones(usuarios AlmacenUsuarios, roles AlmacenRoles, emisor *tokens.Emisor, costoHash int, ahora Reloj) (*Sesiones, error) {
 	// Hash de una contraseña que nadie tiene: se compara cuando el correo no existe,
-	// para que la respuesta tarde lo mismo y no revele qué correos están registrados (MF-12).
+	// para que la respuesta tarde lo mismo y no revele qué correos están registrados
 	ficticio, err := bcrypt.GenerateFromPassword([]byte(uuid.NewString()), costoHash)
 	if err != nil {
 		return nil, fmt.Errorf("no se pudo preparar el hash ficticio: %w", err)
@@ -46,8 +46,8 @@ func NuevoSesiones(usuarios AlmacenUsuarios, roles AlmacenRoles, emisor *tokens.
 	return &Sesiones{usuarios: usuarios, roles: roles, emisor: emisor, ahora: ahora, hashFicticio: ficticio}, nil
 }
 
-// Iniciar valida las credenciales y emite un token. Un correo inexistente y una
-// contraseña incorrecta dan el mismo error (MF-10).
+// Iniciar valida las credenciales y emite un token, un correo inexistente y una
+// contraseña incorrecta dan el mismo error
 func (s *Sesiones) Iniciar(ctx context.Context, correo, contrasena string) (SesionIniciada, error) {
 	credencialesInvalidas := nuevoError(ErrCredenciales, "Correo o contraseña incorrectos")
 
@@ -62,7 +62,7 @@ func (s *Sesiones) Iniciar(ctx context.Context, correo, contrasena string) (Sesi
 	if bcrypt.CompareHashAndPassword(u.HashContrasena, []byte(contrasena)) != nil {
 		return SesionIniciada{}, credencialesInvalidas
 	}
-	// Solo con la contraseña correcta se revela que la cuenta no está activa.
+	// Solo con la contraseña correcta se revela que la cuenta no está activa
 	if u.Estado != EstadoActivo {
 		return SesionIniciada{}, nuevoError(ErrCuentaNoActiva, "La cuenta no está activa")
 	}
@@ -87,7 +87,7 @@ func (s *Sesiones) Iniciar(ctx context.Context, correo, contrasena string) (Sesi
 	}, nil
 }
 
-// Autenticar valida un token y devuelve la sesión que representa.
+// Autenticar valida un token y devuelve la sesión que representa
 func (s *Sesiones) Autenticar(_ context.Context, token string) (Sesion, error) {
 	noAutenticado := nuevoError(ErrNoAutenticado, "Se requiere una sesión válida")
 	claims, err := s.emisor.Validar(token)
@@ -101,8 +101,8 @@ func (s *Sesiones) Autenticar(_ context.Context, token string) (Sesion, error) {
 	return Sesion{UsuarioID: id, Roles: claims.Roles, Permisos: claims.Permisos, ExpiraEn: claims.ExpiresAt.Time}, nil
 }
 
-// Actual devuelve el usuario de la sesión, con los permisos de su token. Si el usuario
-// ya no existe (por ejemplo, un token de prueba con un usuario inventado) la sesión no vale.
+// Actual devuelve el usuario de la sesión, con los permisos de su token, si el usuario
+// ya no existe (por ejemplo, un token de prueba con un usuario inventado) la sesión no vale
 func (s *Sesiones) Actual(ctx context.Context) (UsuarioActual, error) {
 	sesion, err := sesionObligatoria(ctx)
 	if err != nil {
@@ -122,8 +122,7 @@ func (s *Sesiones) Actual(ctx context.Context) (UsuarioActual, error) {
 	return UsuarioActual{UsuarioDetalle: d, Permisos: sesion.Permisos, ExpiraEn: sesion.ExpiraEn}, nil
 }
 
-// Renovar emite un token nuevo con los mismos roles y permisos. Es un mock: la
-// renovación real (que vuelve a leer roles y respeta bloqueos) llega en la Tanda 4.
+// Renovar emite un token nuevo con los mismos roles y permisos
 func (s *Sesiones) Renovar(ctx context.Context) (TokenEmitido, error) {
 	sesion, err := sesionObligatoria(ctx)
 	if err != nil {
@@ -132,7 +131,7 @@ func (s *Sesiones) Renovar(ctx context.Context) (TokenEmitido, error) {
 	return s.emitir(sesion.UsuarioID, sesion.Roles, sesion.Permisos)
 }
 
-// CambiarContrasena es un mock: valida el formato y no cambia nada (Tanda 4).
+// CambiarContrasena valida que venga la contraseña actual y el formato de la nueva
 func (s *Sesiones) CambiarContrasena(ctx context.Context, actual, nueva string) error {
 	if _, err := sesionObligatoria(ctx); err != nil {
 		return err
@@ -143,12 +142,12 @@ func (s *Sesiones) CambiarContrasena(ctx context.Context, actual, nueva string) 
 	return validarContrasenaNueva(nueva)
 }
 
-// JWKS devuelve las llaves públicas para validar los tokens.
+// JWKS devuelve las llaves públicas para validar los tokens
 func (s *Sesiones) JWKS() []tokens.JWK {
 	return s.emisor.JWKS()
 }
 
-// SolicitudTokenPrueba pide un token de desarrollo.
+// SolicitudTokenPrueba pide un token de desarrollo
 type SolicitudTokenPrueba struct {
 	Roles         []string      // nombres de roles existentes
 	PermisosExtra []string      // permisos de otros servicios, con formato <recurso>:<accion>
@@ -156,11 +155,11 @@ type SolicitudTokenPrueba struct {
 	Duracion      time.Duration // si es cero, se usa JWT_TTL; máximo DuracionMaximaPrueba
 }
 
-// DuracionMaximaPrueba es lo más que puede durar un token de prueba.
+// DuracionMaximaPrueba es lo más que puede durar un token de prueba
 const DuracionMaximaPrueba = 24 * time.Hour
 
-// EmitirTokenPrueba emite un token con los roles pedidos más permisos extra.
-// Solo se expone con API_ENV=dev.
+// EmitirTokenPrueba emite un token con los roles pedidos más permisos extra
+// Solo se expone con API_ENV=dev
 func (s *Sesiones) EmitirTokenPrueba(ctx context.Context, sol SolicitudTokenPrueba) (TokenEmitido, error) {
 	duracion := sol.Duracion
 	if duracion == 0 {

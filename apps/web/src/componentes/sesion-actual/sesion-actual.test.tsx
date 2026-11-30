@@ -80,7 +80,7 @@ describe("sesion-actual", () => {
   it("si la sesión ya había vencido al cerrarla, igual avisa al host", async () => {
     const { alSalir, usuario } = montar({ usuarioInicial: usuarioDe("admin@dev.local") })
 
-    // Los mocks no tienen sesión: el DELETE responde 401.
+    // Los mocks no tienen sesión: el DELETE responde 401
     await usuario.click(screen.getByRole("button", { name: "Cerrar sesión" }))
     await waitFor(() => expect(alSalir).toHaveBeenCalledTimes(1))
   })

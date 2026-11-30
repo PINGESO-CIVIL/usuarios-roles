@@ -7,14 +7,14 @@ import (
 	"github.com/google/uuid"
 )
 
-// Roles administra los roles y el catálogo de permisos.
+// Roles administra los roles y el catálogo de permisos
 type Roles struct {
 	roles    AlmacenRoles
 	usuarios AlmacenUsuarios
 	ahora    Reloj
 }
 
-// NuevoRoles arma el service.
+// NuevoRoles arma el service
 func NuevoRoles(roles AlmacenRoles, usuarios AlmacenUsuarios, ahora Reloj) *Roles {
 	return &Roles{roles: roles, usuarios: usuarios, ahora: ahora}
 }
@@ -25,26 +25,26 @@ const (
 	mensajeNombreOcupado = "Ya existe un rol con ese nombre"
 )
 
-// Listar devuelve todos los roles.
+// Listar devuelve todos los roles
 func (s *Roles) Listar(ctx context.Context) ([]Rol, error) {
 	return s.roles.ListarRoles(ctx)
 }
 
-// Obtener devuelve un rol.
+// Obtener devuelve un rol
 func (s *Roles) Obtener(ctx context.Context, id uuid.UUID) (Rol, error) {
 	r, err := s.roles.ObtenerRol(ctx, id)
 	return r, noEncontrado(err, mensajeRolNoExiste)
 }
 
-// NuevoRol son los datos para crear un rol. Los permisos pueden ser de cualquier
-// servicio, siempre que cumplan el formato <recurso>:<accion>.
+// NuevoRol son los datos para crear un rol, los permisos pueden ser de cualquier
+// servicio, siempre que cumplan el formato <recurso>:<accion>
 type NuevoRol struct {
 	Nombre      string
 	Descripcion string
 	Permisos    []string
 }
 
-// Crear registra un rol con nombre único.
+// Crear registra un rol con nombre único
 func (s *Roles) Crear(ctx context.Context, n NuevoRol) (Rol, error) {
 	permisos, err := normalizarPermisos(n.Permisos)
 	if err != nil {
@@ -64,14 +64,14 @@ func (s *Roles) Crear(ctx context.Context, n NuevoRol) (Rol, error) {
 	return r, nil
 }
 
-// CambiosRol son los campos editables; los nil no se tocan.
+// CambiosRol son los campos editables, los nil no se tocan
 type CambiosRol struct {
 	Descripcion *string
 	Permisos    *[]string
 }
 
-// Actualizar cambia la descripción o los permisos. El rol administrador no se modifica,
-// para que nadie le quite permisos y deje el sistema sin administración.
+// Actualizar cambia la descripción o los permisos, el rol administrador no se modifica,
+// para que nadie le quite permisos y deje el sistema sin administración
 func (s *Roles) Actualizar(ctx context.Context, id uuid.UUID, c CambiosRol) (Rol, error) {
 	if c.Descripcion == nil && c.Permisos == nil {
 		return Rol{}, nuevoError(ErrValidacion, "Indica al menos un campo para cambiar")
@@ -100,7 +100,7 @@ func (s *Roles) Actualizar(ctx context.Context, id uuid.UUID, c CambiosRol) (Rol
 	return r, nil
 }
 
-// Eliminar borra un rol que nadie tiene asignado (MF-23).
+// Eliminar borra un rol que nadie tiene asignado
 func (s *Roles) Eliminar(ctx context.Context, id uuid.UUID) error {
 	r, err := s.roles.ObtenerRol(ctx, id)
 	if err != nil {
@@ -119,7 +119,7 @@ func (s *Roles) Eliminar(ctx context.Context, id uuid.UUID) error {
 	return noEncontrado(s.roles.EliminarRol(ctx, id), mensajeRolNoExiste)
 }
 
-// Permisos devuelve el catálogo de permisos propios del servicio.
+// Permisos devuelve el catálogo de permisos propios del servicio
 func (s *Roles) Permisos(_ context.Context) []Permiso {
 	return CatalogoPermisos()
 }

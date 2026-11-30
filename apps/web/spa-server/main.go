@@ -1,13 +1,10 @@
-// spa-server sirve la app web compilada y reenvía la API al backend.
-//
-//   - Sirve los archivos de /srv. Una ruta que no es un archivo responde index.html (SPA).
-//   - /assets/* lleva nombres con hash: se cachea un año como inmutable.
+// spa-server sirve la app web compilada y reenvía la API al backend
+//   - Sirve los archivos de /srv, una ruta que no es un archivo responde index.html (SPA)
+//   - /assets/* lleva nombres con hash, se cachea un año como inmutable
 //   - /api/* y /.well-known/* se reenvían a BACKEND_URL, así el navegador ve un solo
-//     origen y la cookie de sesión funciona sin CORS.
-//   - GET /healthz responde si el proceso vive. `spa-server salud` lo consulta y sirve de
-//     healthcheck en la imagen distroless, que no tiene shell ni curl.
-//
-// Solo usa la biblioteca estándar.
+//     origen y la cookie de sesión funciona sin CORS
+//   - GET /healthz responde si el proceso vive, `spa-server salud` lo consulta y sirve de
+//     healthcheck en la imagen distroless, que no tiene shell ni curl
 package main
 
 import (
@@ -30,7 +27,7 @@ import (
 	"time"
 )
 
-// version se fija al compilar con -ldflags "-X main.version=...".
+// version se fija al compilar con -ldflags "-X main.version=..."
 var version = "dev"
 
 const (
@@ -96,7 +93,7 @@ func main() {
 }
 
 // nuevoManejador arma las rutas. archivos debe venir de os.Root, que impide salir de la
-// raíz (también con enlaces simbólicos). Falla si BACKEND_URL no es válida.
+// raíz (también con enlaces simbólicos). Falla si BACKEND_URL no es válida
 func nuevoManejador(archivos fs.FS, backendURL string, logger *slog.Logger) (http.Handler, error) {
 	destino, err := validarBackend(backendURL)
 	if err != nil {
@@ -129,7 +126,7 @@ func validarBackend(backendURL string) (*url.URL, error) {
 }
 
 // cabecerasSeguras se aplican a todo lo que sirve el spa-server, también a lo que viene
-// del backend.
+// del backend
 func cabecerasSeguras(h http.Header) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -138,7 +135,7 @@ func cabecerasSeguras(h http.Header) {
 func conCabecerasSeguras(siguiente http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cabecerasSeguras(w.Header())
-		// La app no se debe mostrar dentro de un iframe ajeno (clickjacking en el login).
+		// La app no se debe mostrar dentro de un iframe ajeno (clickjacking en el login)
 		w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
 		siguiente.ServeHTTP(w, r)
 	})
@@ -150,7 +147,7 @@ func nuevoProxy(destino *url.URL, logger *slog.Logger) *httputil.ReverseProxy {
 			r.SetURL(destino)
 			r.SetXForwarded()
 			// Se conserva el Host del navegador: así el backend no publica su nombre interno
-			// (por ejemplo en los $schema de sus respuestas).
+			// (por ejemplo en los $schema de sus respuestas)
 			r.Out.Host = r.In.Host
 		},
 		Transport: &http.Transport{
@@ -175,8 +172,8 @@ func nuevoProxy(destino *url.URL, logger *slog.Logger) *httputil.ReverseProxy {
 	}
 }
 
-// estaticos sirve la app. Los archivos de /assets/ llevan hash en el nombre y se cachean
-// para siempre; el resto (index.html sobre todo) se revalida en cada visita.
+// estaticos sirve la app, los archivos de /assets/ llevan hash en el nombre y se cachean
+// para siempre, el resto (index.html sobre todo) se revalida en cada visita
 func estaticos(archivos fs.FS) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -201,7 +198,7 @@ func estaticos(archivos fs.FS) http.Handler {
 	})
 }
 
-// servirArchivo responde un archivo regular. Devuelve false si no existe o es un directorio.
+// servirArchivo responde un archivo regular, devuelve false si no existe o es un directorio
 func servirArchivo(w http.ResponseWriter, r *http.Request, archivos fs.FS, nombre, cache string) bool {
 	info, err := fs.Stat(archivos, nombre)
 	if err != nil || !info.Mode().IsRegular() {
@@ -225,7 +222,7 @@ func servirArchivo(w http.ResponseWriter, r *http.Request, archivos fs.FS, nombr
 	return true
 }
 
-// conRegistro escribe un log JSON por request y propaga X-Request-Id al backend.
+// conRegistro escribe un log JSON por request y propaga X-Request-Id al backend
 func conRegistro(siguiente http.Handler, logger *slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		inicio := time.Now()
@@ -270,7 +267,7 @@ func nuevoID() string {
 	return hex.EncodeToString(b)
 }
 
-// salud consulta /healthz y devuelve el código de salida: 0 si responde 200.
+// salud consulta /healthz y devuelve el código de salida: 0 si responde 200
 func salud(direccionSalud string, timeout time.Duration) int {
 	cliente := http.Client{Timeout: timeout}
 	respuesta, err := cliente.Get(direccionSalud)

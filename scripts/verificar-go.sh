@@ -1,6 +1,6 @@
 #!/bin/sh
-# Revisa el formato (gofmt) y ejecuta go vet sobre la API.
-# Lo usa el hook pre-commit de lefthook; funciona en Linux, macOS y Windows (Git Bash).
+# Revisa el formato (gofmt) y ejecuta go vet sobre la API
+# Lo usa el hook pre-commit de lefthook, funciona en Linux, macOS y Windows (Git Bash)
 cd apps/api || exit 1
 
 sin_formato=$(gofmt -l .)

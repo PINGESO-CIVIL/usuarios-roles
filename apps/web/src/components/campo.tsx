@@ -5,15 +5,15 @@ import { cn } from "@/lib/utils"
 
 type Props = ComponentProps<"input"> & {
   etiqueta: string
-  /** Mensaje de error del campo; si existe, el input queda marcado como inválido. */
+  /** Mensaje de error del campo; si existe, el input queda marcado como inválido */
   error?: string
-  /** Ayuda bajo el campo, por ejemplo un límite que se está por alcanzar. */
+  /** Ayuda bajo el campo, por ejemplo un límite que se está por alcanzar */
   ayuda?: ReactNode
-  /** Contenido a la derecha dentro del input, por ejemplo el botón de mostrar contraseña. */
+  /** Contenido a la derecha dentro del input, por ejemplo el botón de mostrar contraseña */
   adorno?: ReactNode
 }
 
-/** Campo de formulario con label visible, ayuda y error enlazados por aria-describedby. */
+/** Campo de formulario con label visible, ayuda y error enlazados por aria-describedby */
 export function Campo({
   etiqueta,
   error,

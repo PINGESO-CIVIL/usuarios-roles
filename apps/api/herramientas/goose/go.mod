@@ -1,5 +1,4 @@
-// Módulo aparte solo para compilar goose en Dockerfile.migrate. Mantiene sus dependencias
-// fuera del go.mod de la API sin perder las versiones corregidas (docs/decisiones.md, D7).
+// Módulo aparte solo para compilar goose en Dockerfile.migrate
 module github.com/PINGESO-CIVIL/usuarios-roles/apps/api/herramientas/goose
 
 go 1.26.0

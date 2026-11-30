@@ -1,5 +1,5 @@
-// Paquete api contiene los handlers HTTP (Huma) y los structs que forman el contrato.
-// Solo traduce HTTP: las reglas de negocio viven en internal/service.
+// Paquete api contiene los handlers HTTP (Huma) y los structs que forman el contrato
+// Solo traduce HTTP: las reglas de negocio viven en internal/service
 package api
 
 import (
@@ -10,23 +10,23 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
-// Titulo y Version identifican el contrato publicado en contracts/openapi.yaml.
+// Titulo y Version identifican el contrato publicado en contracts/openapi.yaml
 const (
 	Titulo  = "API Usuarios y Roles"
 	Version = "0.2.0"
 )
 
-// VerificadorBD comprueba que la base de datos responde. pgxpool.Pool lo cumple.
+// VerificadorBD comprueba que la base de datos responde. pgxpool.Pool lo cumple
 type VerificadorBD interface {
 	Ping(ctx context.Context) error
 }
 
-// Dependencias agrupa lo que los handlers necesitan para funcionar.
+// Dependencias agrupa lo que los handlers necesitan para funcionar
 type Dependencias struct {
 	BD           VerificadorBD
 	PublicarDocs bool // true en dev y test: publica /api/docs y el spec
 	// RegistrarDev agrega POST /api/dev/tokens. Solo debe ser true con API_ENV=dev
-	// (y al generar el contrato).
+	// (y al generar el contrato)
 	RegistrarDev bool
 
 	Sesiones   ServicioSesiones
@@ -36,14 +36,14 @@ type Dependencias struct {
 	Perfiles   ServicioPerfiles
 }
 
-// Nombres de los esquemas de seguridad del contrato.
+// Nombres de los esquemas de seguridad del contrato
 const (
 	esquemaCookie = "cookieSesion"
 	esquemaBearer = "bearer"
 )
 
 // NuevoServidor arma el router con todas las rutas y devuelve también la API de Huma,
-// que se usa para generar el contrato OpenAPI.
+// que se usa para generar el contrato OpenAPI
 func NuevoServidor(dep Dependencias) (http.Handler, huma.API) {
 	mux := http.NewServeMux()
 

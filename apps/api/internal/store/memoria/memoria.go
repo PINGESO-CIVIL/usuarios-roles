@@ -1,6 +1,5 @@
-// Paquete memoria implementa los puertos de almacenamiento del service en memoria.
-// Es el store simulado del Hito 1: los datos se pierden al reiniciar. No tiene
-// reglas de negocio, solo las restricciones que tendrá la base (unicidad y existencia).
+// Paquete memoria implementa los puertos de almacenamiento del service en memoria
+// Los datos se pierden al reiniciar
 package memoria
 
 import (
@@ -16,7 +15,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 )
 
-// Memoria guarda usuarios, roles y perfiles. Es seguro usarla desde varias goroutines.
+// Memoria guarda usuarios, roles y perfiles, es seguro usarla desde varias goroutines
 type Memoria struct {
 	mu       sync.RWMutex
 	usuarios map[uuid.UUID]service.Usuario
@@ -24,14 +23,14 @@ type Memoria struct {
 	perfiles map[uuid.UUID]service.Perfil
 }
 
-// Comprobación en compilación de que Memoria cumple los puertos.
+// Comprobación en compilación de que Memoria cumple los puertos
 var (
 	_ service.AlmacenUsuarios = (*Memoria)(nil)
 	_ service.AlmacenRoles    = (*Memoria)(nil)
 	_ service.AlmacenPerfiles = (*Memoria)(nil)
 )
 
-// Nueva crea un almacén vacío.
+// Nueva crea un almacén vacío
 func Nueva() *Memoria {
 	return &Memoria{
 		usuarios: map[uuid.UUID]service.Usuario{},
@@ -42,7 +41,7 @@ func Nueva() *Memoria {
 
 // --- Usuarios ---
 
-// ObtenerUsuario busca por ID.
+// ObtenerUsuario busca por ID
 func (m *Memoria) ObtenerUsuario(_ context.Context, id uuid.UUID) (service.Usuario, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -53,7 +52,7 @@ func (m *Memoria) ObtenerUsuario(_ context.Context, id uuid.UUID) (service.Usuar
 	return copiarUsuario(u), nil
 }
 
-// BuscarUsuarioPorCorreo busca sin distinguir mayúsculas.
+// BuscarUsuarioPorCorreo busca sin distinguir mayúsculas
 func (m *Memoria) BuscarUsuarioPorCorreo(_ context.Context, correo string) (service.Usuario, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -65,7 +64,7 @@ func (m *Memoria) BuscarUsuarioPorCorreo(_ context.Context, correo string) (serv
 	return service.Usuario{}, service.ErrNoEncontrado
 }
 
-// ListarUsuarios filtra, ordena por creación (y correo para desempatar) y pagina.
+// ListarUsuarios filtra, ordena por creación (y correo para desempatar) y pagina
 func (m *Memoria) ListarUsuarios(_ context.Context, f service.FiltroUsuarios) ([]service.Usuario, int, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -95,7 +94,7 @@ func (m *Memoria) ListarUsuarios(_ context.Context, f service.FiltroUsuarios) ([
 	return pagina, total, nil
 }
 
-// CrearUsuario rechaza IDs o correos repetidos.
+// CrearUsuario rechaza IDs o correos repetidos
 func (m *Memoria) CrearUsuario(_ context.Context, u service.Usuario) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -106,7 +105,7 @@ func (m *Memoria) CrearUsuario(_ context.Context, u service.Usuario) error {
 	return nil
 }
 
-// ActualizarUsuario reemplaza el usuario completo.
+// ActualizarUsuario reemplaza el usuario completo
 func (m *Memoria) ActualizarUsuario(_ context.Context, u service.Usuario) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -120,12 +119,12 @@ func (m *Memoria) ActualizarUsuario(_ context.Context, u service.Usuario) error 
 	return nil
 }
 
-// ContarUsuariosConRol cuenta a todos los usuarios que tienen el rol, en cualquier estado.
+// ContarUsuariosConRol cuenta a todos los usuarios que tienen el rol, en cualquier estado
 func (m *Memoria) ContarUsuariosConRol(_ context.Context, rolID uuid.UUID) (int, error) {
 	return m.contar(func(u service.Usuario) bool { return slices.Contains(u.RolIDs, rolID) }), nil
 }
 
-// ContarUsuariosActivosConRol cuenta a los usuarios activos que tienen el rol.
+// ContarUsuariosActivosConRol cuenta a los usuarios activos que tienen el rol
 func (m *Memoria) ContarUsuariosActivosConRol(_ context.Context, rolID uuid.UUID) (int, error) {
 	return m.contar(func(u service.Usuario) bool {
 		return u.Estado == service.EstadoActivo && slices.Contains(u.RolIDs, rolID)
@@ -144,8 +143,8 @@ func (m *Memoria) contar(cumple func(service.Usuario) bool) int {
 	return n
 }
 
-// correoOcupado indica si otro usuario (distinto de excepto) ya usa el correo.
-// Se llama con el candado tomado.
+// correoOcupado indica si otro usuario (distinto de excepto) ya usa el correo
+// Se llama con el candado tomado
 func (m *Memoria) correoOcupado(correo string, excepto uuid.UUID) bool {
 	for id, u := range m.usuarios {
 		if id != excepto && strings.EqualFold(u.Correo, correo) {
@@ -157,7 +156,7 @@ func (m *Memoria) correoOcupado(correo string, excepto uuid.UUID) bool {
 
 // --- Roles ---
 
-// ListarRoles devuelve todos los roles ordenados por nombre.
+// ListarRoles devuelve todos los roles ordenados por nombre
 func (m *Memoria) ListarRoles(_ context.Context) ([]service.Rol, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -169,7 +168,7 @@ func (m *Memoria) ListarRoles(_ context.Context) ([]service.Rol, error) {
 	return roles, nil
 }
 
-// ObtenerRol busca por ID.
+// ObtenerRol busca por ID
 func (m *Memoria) ObtenerRol(_ context.Context, id uuid.UUID) (service.Rol, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -180,7 +179,7 @@ func (m *Memoria) ObtenerRol(_ context.Context, id uuid.UUID) (service.Rol, erro
 	return copiarRol(r), nil
 }
 
-// BuscarRolPorNombre busca por nombre exacto.
+// BuscarRolPorNombre busca por nombre exacto
 func (m *Memoria) BuscarRolPorNombre(_ context.Context, nombre string) (service.Rol, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -192,7 +191,7 @@ func (m *Memoria) BuscarRolPorNombre(_ context.Context, nombre string) (service.
 	return service.Rol{}, service.ErrNoEncontrado
 }
 
-// CrearRol rechaza IDs o nombres repetidos.
+// CrearRol rechaza IDs o nombres repetidos
 func (m *Memoria) CrearRol(_ context.Context, r service.Rol) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -203,7 +202,7 @@ func (m *Memoria) CrearRol(_ context.Context, r service.Rol) error {
 	return nil
 }
 
-// ActualizarRol reemplaza el rol completo.
+// ActualizarRol reemplaza el rol completo
 func (m *Memoria) ActualizarRol(_ context.Context, r service.Rol) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -217,7 +216,7 @@ func (m *Memoria) ActualizarRol(_ context.Context, r service.Rol) error {
 	return nil
 }
 
-// EliminarRol borra el rol.
+// EliminarRol borra el rol
 func (m *Memoria) EliminarRol(_ context.Context, id uuid.UUID) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -239,7 +238,7 @@ func (m *Memoria) nombreOcupado(nombre string, excepto uuid.UUID) bool {
 
 // --- Perfiles ---
 
-// ObtenerPerfil busca el perfil del usuario.
+// ObtenerPerfil busca el perfil del usuario
 func (m *Memoria) ObtenerPerfil(_ context.Context, usuarioID uuid.UUID) (service.Perfil, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -250,7 +249,7 @@ func (m *Memoria) ObtenerPerfil(_ context.Context, usuarioID uuid.UUID) (service
 	return copiarPerfil(p), nil
 }
 
-// GuardarPerfil crea o reemplaza el perfil del usuario.
+// GuardarPerfil crea o reemplaza el perfil del usuario
 func (m *Memoria) GuardarPerfil(_ context.Context, p service.Perfil) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -61,7 +61,7 @@ func TestCreacionConcurrenteConElMismoCorreo(t *testing.T) {
 	var exitos, conflictos int
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	// La mitad usa mayúsculas: el correo debe ser único sin distinguirlas.
+	// La mitad usa mayúsculas: el correo debe ser único sin distinguirlas
 	correos := []string{"ana@x.cl", "ANA@X.CL"}
 	for i := range 20 {
 		wg.Add(1)

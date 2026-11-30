@@ -11,8 +11,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 )
 
-// Datos seed de desarrollo, documentados en docs/jwt-de-prueba.md. Los IDs son fijos
-// para que los otros grupos puedan usarlos en sus propias pruebas.
+// Datos seed de desarrollo, documentados en docs/jwt-de-prueba.md
 var (
 	IDRolAdministrador = uuid.MustParse("11111111-1111-4111-8111-111111111111")
 	IDRolOperador      = uuid.MustParse("22222222-2222-4222-8222-222222222222")
@@ -23,8 +22,7 @@ var (
 	IDUsuarioUsuario  = uuid.MustParse("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
 )
 
-// UsuarioSeed describe una cuenta de desarrollo con su contraseña en claro.
-// Las contraseñas son públicas a propósito: solo existen en dev y test.
+// UsuarioSeed describe una cuenta de desarrollo con su contraseña en claro
 type UsuarioSeed struct {
 	ID         uuid.UUID
 	Correo     string
@@ -33,18 +31,18 @@ type UsuarioSeed struct {
 	Nombre     string
 }
 
-// UsuariosSeed son las cuentas de desarrollo.
+// UsuariosSeed son las cuentas de desarrollo
 var UsuariosSeed = []UsuarioSeed{
 	{IDUsuarioAdmin, "admin@dev.local", "admin-dev-local", IDRolAdministrador, "Ada"},
 	{IDUsuarioOperador, "operador@dev.local", "operador-dev-local", IDRolOperador, "Olga"},
 	{IDUsuarioUsuario, "usuario@dev.local", "usuario-dev-local", IDRolUsuario, "Ulises"},
 }
 
-// fechaSeed es fija para que las respuestas de los datos seed sean deterministas.
+// fechaSeed es fija para que las respuestas de los datos seed sean deterministas
 var fechaSeed = time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
 
-// CargarSeed agrega los roles, usuarios y perfiles de desarrollo. costoHash es el
-// costo de bcrypt (las pruebas usan bcrypt.MinCost para ir más rápido).
+// CargarSeed agrega los roles, usuarios y perfiles de desarrollo, costoHash es el
+// costo de bcrypt
 func CargarSeed(ctx context.Context, m *Memoria, costoHash int) error {
 	roles := []service.Rol{
 		{

@@ -10,7 +10,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Usuarios administra las cuentas y sus roles.
+// Usuarios administra las cuentas y sus roles
 type Usuarios struct {
 	usuarios  AlmacenUsuarios
 	roles     AlmacenRoles
@@ -18,14 +18,14 @@ type Usuarios struct {
 	ahora     Reloj
 }
 
-// NuevoUsuarios arma el service. costoHash es el costo de bcrypt.
+// NuevoUsuarios arma el service, costoHash es el costo de bcrypt
 func NuevoUsuarios(usuarios AlmacenUsuarios, roles AlmacenRoles, costoHash int, ahora Reloj) *Usuarios {
 	return &Usuarios{usuarios: usuarios, roles: roles, costoHash: costoHash, ahora: ahora}
 }
 
 const mensajeUsuarioNoExiste = "El usuario no existe"
 
-// Listar devuelve una página de usuarios.
+// Listar devuelve una página de usuarios
 func (s *Usuarios) Listar(ctx context.Context, f FiltroUsuarios) (PaginaUsuarios, error) {
 	if f.Estado != "" && !f.Estado.Valido() {
 		return PaginaUsuarios{}, nuevoError(ErrValidacion, "Estado desconocido")
@@ -45,7 +45,7 @@ func (s *Usuarios) Listar(ctx context.Context, f FiltroUsuarios) (PaginaUsuarios
 	return PaginaUsuarios{Datos: datos, Total: total}, nil
 }
 
-// Obtener devuelve un usuario.
+// Obtener devuelve un usuario
 func (s *Usuarios) Obtener(ctx context.Context, id uuid.UUID) (UsuarioDetalle, error) {
 	u, err := s.usuarios.ObtenerUsuario(ctx, id)
 	if err != nil {
@@ -55,14 +55,14 @@ func (s *Usuarios) Obtener(ctx context.Context, id uuid.UUID) (UsuarioDetalle, e
 	return d, err
 }
 
-// NuevoUsuario son los datos para crear una cuenta.
+// NuevoUsuario son los datos para crear una cuenta
 type NuevoUsuario struct {
 	Correo     string
 	Contrasena string
 	RolIDs     []uuid.UUID
 }
 
-// Crear registra una cuenta activa. El correo es único sin distinguir mayúsculas (MF-22).
+// Crear registra una cuenta activa, el correo es único sin distinguir mayúsculas
 func (s *Usuarios) Crear(ctx context.Context, n NuevoUsuario) (UsuarioDetalle, error) {
 	if err := validarContrasenaNueva(n.Contrasena); err != nil {
 		return UsuarioDetalle{}, err
@@ -87,13 +87,13 @@ func (s *Usuarios) Crear(ctx context.Context, n NuevoUsuario) (UsuarioDetalle, e
 	return d, err
 }
 
-// CambiosUsuario son los campos editables; los nil no se tocan.
+// CambiosUsuario son los campos editables, los nil no se tocan
 type CambiosUsuario struct {
 	Correo *string
 	Estado *EstadoUsuario
 }
 
-// Actualizar cambia el correo o el estado.
+// Actualizar cambia el correo o el estado
 func (s *Usuarios) Actualizar(ctx context.Context, id uuid.UUID, c CambiosUsuario) (UsuarioDetalle, error) {
 	if c.Correo == nil && c.Estado == nil {
 		return UsuarioDetalle{}, nuevoError(ErrValidacion, "Indica al menos un campo para cambiar")
@@ -119,7 +119,7 @@ func (s *Usuarios) Actualizar(ctx context.Context, id uuid.UUID, c CambiosUsuari
 	return d, err
 }
 
-// Desactivar deja la cuenta como inactiva. No borra datos.
+// Desactivar deja la cuenta como inactiva, no borra datos
 func (s *Usuarios) Desactivar(ctx context.Context, id uuid.UUID) error {
 	antes, err := s.usuarios.ObtenerUsuario(ctx, id)
 	if err != nil {
@@ -130,7 +130,7 @@ func (s *Usuarios) Desactivar(ctx context.Context, id uuid.UUID) error {
 	return s.guardar(ctx, antes, &despues)
 }
 
-// Roles devuelve los roles asignados.
+// Roles devuelve los roles asignados
 func (s *Usuarios) Roles(ctx context.Context, id uuid.UUID) ([]RolResumen, error) {
 	d, err := s.Obtener(ctx, id)
 	if err != nil {
@@ -139,7 +139,7 @@ func (s *Usuarios) Roles(ctx context.Context, id uuid.UUID) ([]RolResumen, error
 	return d.Roles, nil
 }
 
-// AsignarRoles reemplaza la lista completa de roles del usuario.
+// AsignarRoles reemplaza la lista completa de roles del usuario
 func (s *Usuarios) AsignarRoles(ctx context.Context, id uuid.UUID, rolIDs []uuid.UUID) ([]RolResumen, error) {
 	antes, err := s.usuarios.ObtenerUsuario(ctx, id)
 	if err != nil {
@@ -161,10 +161,9 @@ func (s *Usuarios) AsignarRoles(ctx context.Context, id uuid.UUID, rolIDs []uuid
 	return d.Roles, nil
 }
 
-// guardar aplica la regla del último administrador (MF-24), fija ActualizadoEn en
-// despues y persiste el cambio.
-// En memoria la verificación y el guardado no son atómicos; la Tanda 4 lo resuelve
-// con una transacción en PostgreSQL.
+// guardar aplica la regla del último administrador, fija ActualizadoEn en
+// despues y persiste el cambio
+// En memoria la verificación y el guardado no son atómicos
 func (s *Usuarios) guardar(ctx context.Context, antes Usuario, despues *Usuario) error {
 	if err := s.verificarQuedaAdministrador(ctx, antes, *despues); err != nil {
 		return err
@@ -176,7 +175,7 @@ func (s *Usuarios) guardar(ctx context.Context, antes Usuario, despues *Usuario)
 	return nil
 }
 
-// verificarQuedaAdministrador impide que el cambio deje al sistema sin administradores activos.
+// verificarQuedaAdministrador impide que el cambio deje al sistema sin administradores activos
 func (s *Usuarios) verificarQuedaAdministrador(ctx context.Context, antes, despues Usuario) error {
 	admin, err := s.roles.BuscarRolPorNombre(ctx, RolAdministrador)
 	if errors.Is(err, ErrNoEncontrado) {

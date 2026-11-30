@@ -1,4 +1,4 @@
-// App de desarrollo: monta los microcomponentes como lo haría un grupo cliente. No se publica.
+// App de desarrollo: monta los microcomponentes como lo haría un grupo cliente. No se publica
 import { useState } from "react"
 import { Insignia } from "@/components/insignia"
 import { InicioSesion, type UsuarioActual } from "@/componentes/inicio-sesion"
@@ -6,7 +6,7 @@ import { SesionActual } from "@/componentes/sesion-actual"
 
 const usaMocks = import.meta.env.VITE_USAR_MOCKS === "true"
 
-// Mismo origen: en dev el proxy de Vite (y en la imagen el spa-server) reenvía /api.
+// Mismo origen: en dev el proxy de Vite (y en la imagen el spa-server) reenvía /api
 const urlBaseApi = window.location.origin
 
 type Pantalla = { tipo: "sesion"; usuario?: UsuarioActual } | { tipo: "entrar" }
@@ -24,7 +24,7 @@ const cuentasDePrueba = [
 ] as const
 
 export function AppDesarrollo() {
-  // Parte preguntando por la sesión: si ya hay cookie, se muestra directamente.
+  // Parte preguntando por la sesión: si ya hay cookie, se muestra directamente
   const [pantalla, setPantalla] = useState<Pantalla>({ tipo: "sesion" })
 
   return (

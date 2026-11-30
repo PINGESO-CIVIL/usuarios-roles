@@ -1,8 +1,8 @@
 packages:
   - "apps/*"
 
-# Versiones exactas compartidas (sin ^). El resto de las dependencias del frontend
-# se fija en apps/web/package.json, según la tabla de la sección 3 del DAS.
+# Versiones exactas compartidas (sin ^), el resto de las dependencias del frontend
+# se fija en apps/web/package.json
 catalog:
   react: 19.2.8
   react-dom: 19.2.8
