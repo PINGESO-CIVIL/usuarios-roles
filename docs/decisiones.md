@@ -3,7 +3,7 @@
 Aquí se registra en qué se aparta el servicio del documento DAS (Desarrollo de
 Microservicios) y por qué
 
-Última actualización: 30 de noviembre de 2026.
+Última actualización: 1 de diciembre de 2026.
 
 ## Desviaciones
 
@@ -37,6 +37,12 @@ Todas van con versión exacta.
 | `class-variance-authority`, `clsx`, `tailwind-merge` y `tw-animate-css` | 0.7.1, 2.1.1, 3.7.0 y 1.4.0    |
 | `lucide-react`                                                          | 1.70.0                         |
 | CLI `shadcn` (no se instala, se usa con `pnpm dlx`)                     | 4.23.0                         |
+
+## Decisiones dentro de lo que permite el DAS
+
+| Decisión                                                                                                                                                                                                    | Qué permite el DAS                               | Por qué                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| El e2e usa `TEST_DATABASE_URL` y crea su propia base, `usuarios_roles_e2e`, en ese servidor. No usa Testcontainers. En el CI es el mismo PostgreSQL que levanta el job `calidad` para las pruebas del store | Testcontainers o `TEST_DATABASE_URL` (sección 9) | Testcontainers agrega decenas de dependencias nuevas que Trivy revisa en cada PR. La base propia evita chocar con las pruebas del store, que borran el esquema de su base |
 
 ## Acuerdos del equipo
 

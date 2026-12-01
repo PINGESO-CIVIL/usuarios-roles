@@ -43,3 +43,29 @@ con la contraseña `admin-dev-local`. La lista completa está en
 | `pnpm test`     | Corre todas las pruebas: API, frontend y spa-server                   |
 | `pnpm test:api` | Corre solo las pruebas de la API                                      |
 | `pnpm verify`   | Revisa formato, lint y `go vet`                                       |
+
+## Pruebas e2e
+
+El e2e de la API (`apps/api/e2e/`) compila el binario real, crea desde cero la base
+`usuarios_roles_e2e`, aplica las migraciones con goose, levanta la API con `API_ENV=test` y le
+habla por HTTP. Necesita un PostgreSQL en `TEST_DATABASE_URL`, con un usuario que pueda crear
+bases. El e2e no toca la base de esa URL, que usan las pruebas del store.
+
+```bash
+docker run -d --name pg-pruebas -e POSTGRES_USER=pruebas -e POSTGRES_PASSWORD=pruebas \
+  -e POSTGRES_DB=pruebas -p 127.0.0.1:55432:5432 \
+  postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+export TEST_DATABASE_URL='postgres://pruebas:pruebas@127.0.0.1:55432/pruebas?sslmode=disable'
+pnpm test:e2e:api
+```
+
+En PowerShell la variable se define con `$env:TEST_DATABASE_URL='...'`. Con la misma variable,
+`pnpm test:api` también corre las pruebas del store contra PostgreSQL.
+
+| Comando                       | Qué hace                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `pnpm test:e2e:api`           | Corre el e2e, en cualquier sistema                                                                                |
+| `pnpm test:e2e:api:cobertura` | Corre el e2e y deja la cobertura de Go en `coverage.out`, que lee SonarQube. Solo en Linux o macOS (lo usa el CI) |
+
+La cobertura necesita que la API se apague con SIGTERM para escribirla, y Windows no puede
+enviar esa señal a otro proceso: en Windows el e2e corre igual, pero sin cobertura.

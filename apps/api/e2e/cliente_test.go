@@ -1,0 +1,117 @@
+package e2e
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+)
+
+// nombreCookie es la cookie de sesión que fija POST /api/sesiones
+const nombreCookie = "sesion"
+
+// cliente habla con la API como un navegador: guarda la cookie de sesión y la reenvía
+// No usa cookiejar porque la cookie es Secure y la API del e2e corre en http
+type cliente struct {
+	http   *http.Client
+	cookie string // valor de la cookie de sesión, vacío si no hay sesión
+	bearer string // token para Authorization: Bearer, como lo usan otros servicios
+}
+
+func nuevoCliente() *cliente {
+	return &cliente{http: &http.Client{Timeout: 30 * time.Second}}
+}
+
+// respuesta es lo que devolvió la API
+type respuesta struct {
+	estado    int
+	cuerpo    []byte
+	cabeceras http.Header
+	cookies   []*http.Cookie
+}
+
+// llamar envía una petición; cuerpo se codifica en JSON si no es nil
+func (c *cliente) llamar(t *testing.T, metodo, ruta string, cuerpo any) respuesta {
+	t.Helper()
+	var datos io.Reader
+	if cuerpo != nil {
+		codificado, err := json.Marshal(cuerpo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		datos = bytes.NewReader(codificado)
+	}
+	pedido, err := http.NewRequest(metodo, urlAPI+ruta, datos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cuerpo != nil {
+		pedido.Header.Set("Content-Type", "application/json")
+	}
+	if c.cookie != "" {
+		pedido.AddCookie(&http.Cookie{Name: nombreCookie, Value: c.cookie})
+	}
+	if c.bearer != "" {
+		pedido.Header.Set("Authorization", "Bearer "+c.bearer)
+	}
+	resp, err := c.http.Do(pedido)
+	if err != nil {
+		t.Fatalf("%s %s: %v", metodo, ruta, err)
+	}
+	defer resp.Body.Close()
+	leido, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range resp.Cookies() {
+		if k.Name != nombreCookie {
+			continue
+		}
+		if k.MaxAge < 0 || k.Value == "" {
+			c.cookie = ""
+		} else {
+			c.cookie = k.Value
+		}
+	}
+	return respuesta{estado: resp.StatusCode, cuerpo: leido, cabeceras: resp.Header, cookies: resp.Cookies()}
+}
+
+// iniciarSesion hace el login y deja la cookie guardada en el cliente
+func (c *cliente) iniciarSesion(t *testing.T, correo, contrasena string) respuesta {
+	t.Helper()
+	return c.llamar(t, http.MethodPost, "/api/sesiones", map[string]string{"correo": correo, "contrasena": contrasena})
+}
+
+// esperar falla la prueba si el estado no es el esperado; los errores deben venir en RFC 9457
+func esperar(t *testing.T, r respuesta, estado int) {
+	t.Helper()
+	if r.estado != estado {
+		t.Fatalf("se esperaba %d y llegó %d: %s", estado, r.estado, r.cuerpo)
+	}
+	if estado >= 400 && !strings.HasPrefix(r.cabeceras.Get("Content-Type"), "application/problem+json") {
+		t.Fatalf("un error debe venir como application/problem+json, llegó %q", r.cabeceras.Get("Content-Type"))
+	}
+}
+
+// leer decodifica el cuerpo JSON de la respuesta
+func leer[T any](t *testing.T, r respuesta) T {
+	t.Helper()
+	var v T
+	if err := json.Unmarshal(r.cuerpo, &v); err != nil {
+		t.Fatalf("cuerpo no es el JSON esperado: %v\n%s", err, r.cuerpo)
+	}
+	return v
+}
+
+// cookieSesion devuelve la cookie de sesión que fijó la respuesta, o nil
+func (r respuesta) cookieSesion() *http.Cookie {
+	for _, k := range r.cookies {
+		if k.Name == nombreCookie {
+			return k
+		}
+	}
+	return nil
+}

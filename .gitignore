@@ -4,6 +4,8 @@
 *.out
 coverage.*
 !coverage.go
+# Cobertura que deja la API durante el e2e (GOCOVERDIR)
+.cobertura-e2e/
 
 # Dependencias y builds del frontend
 node_modules/
