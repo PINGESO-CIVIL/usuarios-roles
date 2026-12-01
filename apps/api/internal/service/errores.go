@@ -11,6 +11,8 @@ var (
 	ErrCuentaNoActiva = errors.New("cuenta no activa")
 	ErrNoAutenticado  = errors.New("no autenticado")
 	ErrSinPermiso     = errors.New("sin permiso")
+	// ErrSinAdministradores lo devuelve el store cuando un cambio deja al sistema sin administradores activos
+	ErrSinAdministradores = errors.New("sin administradores activos")
 )
 
 // ErrorNegocio es un error con un mensaje apto para mostrar al cliente

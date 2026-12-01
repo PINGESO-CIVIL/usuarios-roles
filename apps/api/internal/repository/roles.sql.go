@@ -53,6 +53,21 @@ func (q *Queries) AgregarPermisosARol(ctx context.Context, arg AgregarPermisosAR
 	return err
 }
 
+const bloquearRolPorNombre = `-- name: BloquearRolPorNombre :one
+SELECT id
+FROM roles
+WHERE nombre = $1
+FOR UPDATE
+`
+
+// Bloquea la fila del rol hasta el fin de la transacción, así los cambios que la piden no corren a la vez
+func (q *Queries) BloquearRolPorNombre(ctx context.Context, nombre string) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, bloquearRolPorNombre, nombre)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const buscarRolPorNombre = `-- name: BuscarRolPorNombre :one
 SELECT id, nombre, descripcion, creado_en, actualizado_en
 FROM roles

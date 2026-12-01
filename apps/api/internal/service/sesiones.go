@@ -37,7 +37,7 @@ type TokenEmitido struct {
 
 // NuevoSesiones arma el service, costoHash es el costo de bcrypt
 func NuevoSesiones(usuarios AlmacenUsuarios, roles AlmacenRoles, emisor *tokens.Emisor, costoHash int, ahora Reloj) (*Sesiones, error) {
-	// Hash de una contraseña que nadie tiene: se compara cuando el correo no existe,
+	// Hash de una contraseña que nadie tiene, se compara cuando el correo no existe,
 	// para que la respuesta tarde lo mismo y no revele qué correos están registrados
 	ficticio, err := bcrypt.GenerateFromPassword([]byte(uuid.NewString()), costoHash)
 	if err != nil {
@@ -68,10 +68,10 @@ func (s *Sesiones) Iniciar(ctx context.Context, correo, contrasena string) (Sesi
 	}
 
 	ahora := s.ahora()
-	u.UltimoAcceso = &ahora
-	if err := s.usuarios.ActualizarUsuario(ctx, u); err != nil {
+	if err := s.usuarios.RegistrarAcceso(ctx, u.ID, ahora); err != nil {
 		return SesionIniciada{}, err
 	}
+	u.UltimoAcceso = &ahora
 
 	d, roles, err := detalle(ctx, s.roles, u)
 	if err != nil {

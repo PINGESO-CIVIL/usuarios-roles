@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -106,17 +107,58 @@ func (m *Memoria) CrearUsuario(_ context.Context, u service.Usuario) error {
 }
 
 // ActualizarUsuario reemplaza el usuario completo
+// Si el cambio deja al sistema sin administradores activos, lo deshace y devuelve ErrSinAdministradores
 func (m *Memoria) ActualizarUsuario(_ context.Context, u service.Usuario) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, existe := m.usuarios[u.ID]; !existe {
+	anterior, existe := m.usuarios[u.ID]
+	if !existe {
 		return service.ErrNoEncontrado
 	}
 	if m.correoOcupado(u.Correo, u.ID) {
 		return service.ErrConflicto
 	}
+	adminsAntes := m.administradoresActivos()
 	m.usuarios[u.ID] = copiarUsuario(u)
+	if adminsAntes > 0 && m.administradoresActivos() == 0 {
+		m.usuarios[u.ID] = anterior
+		return service.ErrSinAdministradores
+	}
 	return nil
+}
+
+// RegistrarAcceso cambia solo el último acceso del usuario
+func (m *Memoria) RegistrarAcceso(_ context.Context, id uuid.UUID, cuando time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, existe := m.usuarios[id]
+	if !existe {
+		return service.ErrNoEncontrado
+	}
+	u.UltimoAcceso = &cuando
+	m.usuarios[id] = u
+	return nil
+}
+
+// administradoresActivos cuenta los usuarios activos con el rol administrador
+// Se llama con el candado tomado
+func (m *Memoria) administradoresActivos() int {
+	var adminID uuid.UUID
+	for id, r := range m.roles {
+		if r.Nombre == service.RolAdministrador {
+			adminID = id
+		}
+	}
+	if adminID == uuid.Nil {
+		return 0
+	}
+	n := 0
+	for _, u := range m.usuarios {
+		if u.Estado == service.EstadoActivo && slices.Contains(u.RolIDs, adminID) {
+			n++
+		}
+	}
+	return n
 }
 
 // ContarUsuariosConRol cuenta a todos los usuarios que tienen el rol, en cualquier estado

@@ -234,6 +234,26 @@ func (q *Queries) QuitarRolesDeUsuario(ctx context.Context, usuarioID uuid.UUID)
 	return err
 }
 
+const registrarAcceso = `-- name: RegistrarAcceso :execrows
+UPDATE usuarios
+SET ultimo_acceso = $2
+WHERE id = $1
+`
+
+type RegistrarAccesoParams struct {
+	ID           uuid.UUID
+	UltimoAcceso *time.Time
+}
+
+// Solo cambia el último acceso, para que un login no pise otros cambios del usuario
+func (q *Queries) RegistrarAcceso(ctx context.Context, arg RegistrarAccesoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, registrarAcceso, arg.ID, arg.UltimoAcceso)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const rolesDeUsuario = `-- name: RolesDeUsuario :many
 SELECT ur.rol_id
 FROM usuario_roles ur

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
@@ -101,33 +100,31 @@ func (s *Usuarios) Actualizar(ctx context.Context, id uuid.UUID, c CambiosUsuari
 	if c.Estado != nil && !c.Estado.Valido() {
 		return UsuarioDetalle{}, nuevoError(ErrValidacion, "Estado desconocido")
 	}
-	antes, err := s.usuarios.ObtenerUsuario(ctx, id)
+	u, err := s.usuarios.ObtenerUsuario(ctx, id)
 	if err != nil {
 		return UsuarioDetalle{}, noEncontrado(err, mensajeUsuarioNoExiste)
 	}
-	despues := antes
 	if c.Correo != nil {
-		despues.Correo = normalizarCorreo(*c.Correo)
+		u.Correo = normalizarCorreo(*c.Correo)
 	}
 	if c.Estado != nil {
-		despues.Estado = *c.Estado
+		u.Estado = *c.Estado
 	}
-	if err := s.guardar(ctx, antes, &despues); err != nil {
+	if err := s.guardar(ctx, &u); err != nil {
 		return UsuarioDetalle{}, err
 	}
-	d, _, err := detalle(ctx, s.roles, despues)
+	d, _, err := detalle(ctx, s.roles, u)
 	return d, err
 }
 
 // Desactivar deja la cuenta como inactiva, no borra datos
 func (s *Usuarios) Desactivar(ctx context.Context, id uuid.UUID) error {
-	antes, err := s.usuarios.ObtenerUsuario(ctx, id)
+	u, err := s.usuarios.ObtenerUsuario(ctx, id)
 	if err != nil {
 		return noEncontrado(err, mensajeUsuarioNoExiste)
 	}
-	despues := antes
-	despues.Estado = EstadoInactivo
-	return s.guardar(ctx, antes, &despues)
+	u.Estado = EstadoInactivo
+	return s.guardar(ctx, &u)
 }
 
 // Roles devuelve los roles asignados
@@ -141,7 +138,7 @@ func (s *Usuarios) Roles(ctx context.Context, id uuid.UUID) ([]RolResumen, error
 
 // AsignarRoles reemplaza la lista completa de roles del usuario
 func (s *Usuarios) AsignarRoles(ctx context.Context, id uuid.UUID, rolIDs []uuid.UUID) ([]RolResumen, error) {
-	antes, err := s.usuarios.ObtenerUsuario(ctx, id)
+	u, err := s.usuarios.ObtenerUsuario(ctx, id)
 	if err != nil {
 		return nil, noEncontrado(err, mensajeUsuarioNoExiste)
 	}
@@ -149,52 +146,27 @@ func (s *Usuarios) AsignarRoles(ctx context.Context, id uuid.UUID, rolIDs []uuid
 	if err != nil {
 		return nil, err
 	}
-	despues := antes
-	despues.RolIDs = ids
-	if err := s.guardar(ctx, antes, &despues); err != nil {
+	u.RolIDs = ids
+	if err := s.guardar(ctx, &u); err != nil {
 		return nil, err
 	}
-	d, _, err := detalle(ctx, s.roles, despues)
+	d, _, err := detalle(ctx, s.roles, u)
 	if err != nil {
 		return nil, err
 	}
 	return d.Roles, nil
 }
 
-// guardar aplica la regla del último administrador, fija ActualizadoEn en
-// despues y persiste el cambio
-// En memoria la verificación y el guardado no son atómicos
-func (s *Usuarios) guardar(ctx context.Context, antes Usuario, despues *Usuario) error {
-	if err := s.verificarQuedaAdministrador(ctx, antes, *despues); err != nil {
-		return err
-	}
-	despues.ActualizadoEn = s.ahora()
-	if err := s.usuarios.ActualizarUsuario(ctx, *despues); err != nil {
-		return conflictoDeCorreo(noEncontrado(err, mensajeUsuarioNoExiste))
-	}
-	return nil
-}
-
-// verificarQuedaAdministrador impide que el cambio deje al sistema sin administradores activos
-func (s *Usuarios) verificarQuedaAdministrador(ctx context.Context, antes, despues Usuario) error {
-	admin, err := s.roles.BuscarRolPorNombre(ctx, RolAdministrador)
-	if errors.Is(err, ErrNoEncontrado) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	eraAdmin := antes.Estado == EstadoActivo && slices.Contains(antes.RolIDs, admin.ID)
-	siguePorSerlo := despues.Estado == EstadoActivo && slices.Contains(despues.RolIDs, admin.ID)
-	if !eraAdmin || siguePorSerlo {
-		return nil
-	}
-	activos, err := s.usuarios.ContarUsuariosActivosConRol(ctx, admin.ID)
-	if err != nil {
-		return err
-	}
-	if activos <= 1 {
+// guardar fija ActualizadoEn en u y persiste el cambio
+// La regla del último administrador la revisa el store en la misma transacción del guardado
+func (s *Usuarios) guardar(ctx context.Context, u *Usuario) error {
+	u.ActualizadoEn = s.ahora()
+	err := s.usuarios.ActualizarUsuario(ctx, *u)
+	if errors.Is(err, ErrSinAdministradores) {
 		return nuevoError(ErrConflicto, "Debe quedar al menos un administrador activo")
+	}
+	if err != nil {
+		return conflictoDeCorreo(noEncontrado(err, mensajeUsuarioNoExiste))
 	}
 	return nil
 }

@@ -267,7 +267,7 @@ func TestPerfiles(t *testing.T) {
 	}), service.ErrConflicto)
 }
 
-// Dos registros simultáneos con el mismo correo: solo uno queda guardado
+// Dos registros simultáneos con el mismo correo, solo uno queda guardado
 func TestRegistrosSimultaneosConElMismoCorreo(t *testing.T) {
 	s := nuevoStore(t)
 	ctx := context.Background()
@@ -321,4 +321,87 @@ func TestSeedSeCargaUnaSolaVez(t *testing.T) {
 	if _, err := s.ObtenerPerfil(ctx, admin.ID); err != nil {
 		t.Fatalf("el administrador seed debía tener perfil: %v", err)
 	}
+}
+
+// Dos administradores se desactivan al mismo tiempo, uno de los dos tiene que fallar
+func TestNuncaQuedanCeroAdministradores(t *testing.T) {
+	s := nuevoStore(t)
+	ctx := context.Background()
+	sinError(t, memoria.CargarSeed(ctx, s, bcrypt.MinCost))
+	usuarios := service.NuevoUsuarios(s, s, bcrypt.MinCost, func() time.Time { return ahora })
+
+	for intento := range 20 {
+		// Deja dos administradores activos: el del seed y el operador
+		_, err := usuarios.AsignarRoles(ctx, memoria.IDUsuarioOperador, []uuid.UUID{memoria.IDRolAdministrador})
+		sinError(t, err)
+		activo := service.EstadoActivo
+		for _, id := range []uuid.UUID{memoria.IDUsuarioAdmin, memoria.IDUsuarioOperador} {
+			_, err := usuarios.Actualizar(ctx, id, service.CambiosUsuario{Estado: &activo})
+			sinError(t, err)
+		}
+
+		var wg sync.WaitGroup
+		errores := make([]error, 2)
+		for i, id := range []uuid.UUID{memoria.IDUsuarioAdmin, memoria.IDUsuarioOperador} {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				errores[i] = usuarios.Desactivar(ctx, id)
+			}()
+		}
+		wg.Wait()
+
+		activos, err := s.ContarUsuariosActivosConRol(ctx, memoria.IDRolAdministrador)
+		sinError(t, err)
+		if activos != 1 {
+			t.Fatalf("intento %d: quedaron %d administradores activos (errores: %v)", intento, activos, errores)
+		}
+		fallidos := 0
+		for _, err := range errores {
+			if err != nil {
+				esperarError(t, err, service.ErrConflicto)
+				fallidos++
+			}
+		}
+		if fallidos != 1 {
+			t.Fatalf("intento %d: se esperaba que fallara uno, fallaron %d", intento, fallidos)
+		}
+	}
+}
+
+// El login solo cambia el último acceso, no toca los roles ni la fecha de actualización
+func TestRegistrarAccesoSoloCambiaElUltimoAcceso(t *testing.T) {
+	s := nuevoStore(t)
+	ctx := context.Background()
+	rol := rolDePrueba("recepcionista", "reservas:operar")
+	sinError(t, s.CrearRol(ctx, rol))
+	u := usuarioDePrueba("ana@ejemplo.cl", rol.ID)
+	sinError(t, s.CrearUsuario(ctx, u))
+
+	cuando := ahora.Add(time.Hour)
+	sinError(t, s.RegistrarAcceso(ctx, u.ID, cuando))
+
+	guardado, err := s.ObtenerUsuario(ctx, u.ID)
+	sinError(t, err)
+	if guardado.UltimoAcceso == nil || !guardado.UltimoAcceso.Equal(cuando) {
+		t.Fatalf("último acceso: se esperaba %v, llegó %v", cuando, guardado.UltimoAcceso)
+	}
+	if !guardado.ActualizadoEn.Equal(u.ActualizadoEn) {
+		t.Fatalf("la fecha de actualización no debía cambiar: %v", guardado.ActualizadoEn)
+	}
+	if len(guardado.RolIDs) != 1 || guardado.RolIDs[0] != rol.ID {
+		t.Fatalf("los roles no debían cambiar: %v", guardado.RolIDs)
+	}
+	esperarError(t, s.RegistrarAcceso(ctx, uuid.New(), cuando), service.ErrNoEncontrado)
+}
+
+// Si nunca hubo administradores activos, la regla no impide editar a los demás usuarios
+func TestSinAdministradoresPreviosSePuedeEditar(t *testing.T) {
+	s := nuevoStore(t)
+	ctx := context.Background()
+	sinError(t, s.CrearRol(ctx, rolDePrueba(service.RolAdministrador, "usuarios:administrar")))
+	u := usuarioDePrueba("ana@ejemplo.cl")
+	sinError(t, s.CrearUsuario(ctx, u))
+	u.Estado = service.EstadoBloqueado
+	sinError(t, s.ActualizarUsuario(ctx, u))
 }

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -20,7 +21,12 @@ type AlmacenUsuarios interface {
 	ListarUsuarios(ctx context.Context, filtro FiltroUsuarios) ([]Usuario, int, error)
 	// CrearUsuario rechaza con ErrConflicto un correo repetido sin distinguir mayúsculas
 	CrearUsuario(ctx context.Context, u Usuario) error
+	// ActualizarUsuario reemplaza el usuario completo y rechaza con ErrSinAdministradores
+	// el cambio que deja al sistema sin administradores activos
+	// La revisión y el guardado son atómicos, dos cambios simultáneos no pueden dejarlo en cero
 	ActualizarUsuario(ctx context.Context, u Usuario) error
+	// RegistrarAcceso cambia solo el último acceso del usuario
+	RegistrarAcceso(ctx context.Context, id uuid.UUID, cuando time.Time) error
 	ContarUsuariosConRol(ctx context.Context, rolID uuid.UUID) (int, error)
 	ContarUsuariosActivosConRol(ctx context.Context, rolID uuid.UUID) (int, error)
 }
