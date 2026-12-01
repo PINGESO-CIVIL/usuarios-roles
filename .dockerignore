@@ -4,6 +4,7 @@ node_modules
 **/node_modules
 coverage.out
 .cobertura-e2e
+.cobertura-unitarias
 .scannerwork
 apps/web/dist
 .secretos

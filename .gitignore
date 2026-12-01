@@ -4,8 +4,9 @@
 *.out
 coverage.*
 !coverage.go
-# Cobertura que deja la API durante el e2e (GOCOVERDIR)
+# Cobertura binaria de Go: la que deja la API durante el e2e (GOCOVERDIR) y la de las pruebas unitarias
 .cobertura-e2e/
+.cobertura-unitarias/
 
 # Dependencias y builds del frontend
 node_modules/

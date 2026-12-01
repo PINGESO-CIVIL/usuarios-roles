@@ -36,17 +36,31 @@ type respuesta struct {
 // llamar envía una petición; cuerpo se codifica en JSON si no es nil
 func (c *cliente) llamar(t *testing.T, metodo, ruta string, cuerpo any) respuesta {
 	t.Helper()
+	r, err := c.hacer(metodo, ruta, cuerpo)
+	if err != nil {
+		t.Fatalf("%s %s: %v", metodo, ruta, err)
+	}
+	return r
+}
+
+// copia es otro cliente con la misma sesión, para hacer llamadas desde varias goroutines
+func (c *cliente) copia() *cliente {
+	return &cliente{http: c.http, cookie: c.cookie, bearer: c.bearer}
+}
+
+// hacer es llamar sin testing.T, para usarlo desde goroutines
+func (c *cliente) hacer(metodo, ruta string, cuerpo any) (respuesta, error) {
 	var datos io.Reader
 	if cuerpo != nil {
 		codificado, err := json.Marshal(cuerpo)
 		if err != nil {
-			t.Fatal(err)
+			return respuesta{}, err
 		}
 		datos = bytes.NewReader(codificado)
 	}
 	pedido, err := http.NewRequest(metodo, urlAPI+ruta, datos)
 	if err != nil {
-		t.Fatal(err)
+		return respuesta{}, err
 	}
 	if cuerpo != nil {
 		pedido.Header.Set("Content-Type", "application/json")
@@ -59,12 +73,12 @@ func (c *cliente) llamar(t *testing.T, metodo, ruta string, cuerpo any) respuest
 	}
 	resp, err := c.http.Do(pedido)
 	if err != nil {
-		t.Fatalf("%s %s: %v", metodo, ruta, err)
+		return respuesta{}, err
 	}
 	defer resp.Body.Close()
 	leido, err := io.ReadAll(resp.Body)
 	if err != nil {
-		t.Fatal(err)
+		return respuesta{}, err
 	}
 	for _, k := range resp.Cookies() {
 		if k.Name != nombreCookie {
@@ -76,7 +90,7 @@ func (c *cliente) llamar(t *testing.T, metodo, ruta string, cuerpo any) respuest
 			c.cookie = k.Value
 		}
 	}
-	return respuesta{estado: resp.StatusCode, cuerpo: leido, cabeceras: resp.Header, cookies: resp.Cookies()}
+	return respuesta{estado: resp.StatusCode, cuerpo: leido, cabeceras: resp.Header, cookies: resp.Cookies()}, nil
 }
 
 // iniciarSesion hace el login y deja la cookie guardada en el cliente
