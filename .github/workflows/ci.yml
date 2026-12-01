@@ -56,9 +56,12 @@ jobs:
           fi
       - run: pnpm typecheck
       - run: pnpm audit --audit-level high
-      - run: pnpm test:api
-      - name: e2e de la API contra PostgreSQL (cobertura de Go para SonarQube)
+      - name: pruebas unitarias de la API (con cobertura)
+        run: pnpm test:api:cobertura
+      - name: e2e de la API contra PostgreSQL (con cobertura)
         run: pnpm test:e2e:api:cobertura
+      - name: cobertura de Go para SonarQube (unitarias + e2e)
+        run: pnpm cobertura:api
       - run: pnpm test:web
       - run: pnpm test:spa
       - run: pnpm build:web

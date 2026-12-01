@@ -5,6 +5,7 @@
 //
 //	go test -count=1 ./e2e/ -e2e                               sin cobertura
 //	go test -count=1 ./e2e/ -e2e -cobertura=../../.cobertura-e2e   con cobertura (solo Linux y macOS)
+//	go test -count=1 ./e2e/ -e2e -update                       regenera los golden de testdata/
 //
 // Necesita TEST_DATABASE_URL con un usuario que pueda crear bases: el e2e crea desde cero la
 // base usuarios_roles_e2e en ese mismo servidor y no toca la base de la URL
@@ -35,8 +36,9 @@ import (
 )
 
 var (
-	activar   = flag.Bool("e2e", false, "corre las pruebas e2e (necesita TEST_DATABASE_URL)")
-	cobertura = flag.String("cobertura", "", "carpeta donde la API deja su cobertura (GOCOVERDIR), relativa a apps/api")
+	activar    = flag.Bool("e2e", false, "corre las pruebas e2e (necesita TEST_DATABASE_URL)")
+	cobertura  = flag.String("cobertura", "", "carpeta donde la API deja su cobertura (GOCOVERDIR), relativa a apps/api")
+	actualizar = flag.Bool("update", false, "regenera los archivos golden de testdata/")
 )
 
 // baseE2E es la base que crea el e2e; las pruebas del store usan la de TEST_DATABASE_URL y
@@ -51,6 +53,10 @@ const etiquetasGoose = "no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_
 
 // urlAPI es la dirección de la API levantada, la usan todas las pruebas
 var urlAPI string
+
+// llaveFirma es la llave con que firma la API; las pruebas la usan para fabricar tokens
+// vencidos o con otra audiencia, que la API debe rechazar
+var llaveFirma *rsa.PrivateKey
 
 func TestMain(m *testing.M) {
 	flag.Parse()
@@ -203,6 +209,7 @@ func escribirLlave(temporal string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	llaveFirma = privada
 	der, err := x509.MarshalPKCS8PrivateKey(privada)
 	if err != nil {
 		return "", err
