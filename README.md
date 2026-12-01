@@ -62,13 +62,17 @@ pnpm test:e2e:api
 En PowerShell la variable se define con `$env:TEST_DATABASE_URL='...'`. Con la misma variable,
 `pnpm test:api` también corre las pruebas del store contra PostgreSQL.
 
-| Comando                       | Qué hace                                                                                                          |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `pnpm test:e2e:api`           | Corre el e2e, en cualquier sistema                                                                                |
-| `pnpm test:e2e:api:cobertura` | Corre el e2e y deja la cobertura de Go en `coverage.out`, que lee SonarQube. Solo en Linux o macOS (lo usa el CI) |
+| Comando                       | Qué hace                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `pnpm test:e2e:api`           | Corre el e2e, en cualquier sistema                                                    |
+| `pnpm test:api:cobertura`     | Corre las pruebas unitarias de la API y guarda su cobertura en `.cobertura-unitarias` |
+| `pnpm test:e2e:api:cobertura` | Corre el e2e y guarda la cobertura de la API en `.cobertura-e2e`                      |
+| `pnpm cobertura:api`          | Suma las dos coberturas en `coverage.out`, que lee SonarQube, y muestra el total      |
 
-La cobertura necesita que la API se apague con SIGTERM para escribirla, y Windows no puede
-enviar esa señal a otro proceso: en Windows el e2e corre igual, pero sin cobertura.
+Los tres de cobertura funcionan solo en Linux o macOS y los usa el CI, en ese orden. La
+cobertura del e2e necesita que la API se apague con SIGTERM para escribirla, y Windows no puede
+enviar esa señal a otro proceso: en Windows el e2e corre igual, pero sin cobertura. La suma con
+las unitarias es una desviación del DAS registrada en [`docs/decisiones.md`](docs/decisiones.md).
 
 Cada escenario termina en un reporte en Markdown (solo pasos y códigos de estado, sin ids,
 tokens ni fechas) que se compara con su golden en `apps/api/e2e/testdata/`. Si un cambio de
