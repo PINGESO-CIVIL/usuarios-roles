@@ -1,5 +1,5 @@
 -- Roles, permisos de cada rol, asignación de roles, perfiles y auditoría
--- También ajusta usuarios: agrega el estado inactivo, el último acceso y el correo único sin distinguir mayúsculas
+-- También ajusta usuarios, agrega el estado inactivo, el último acceso y el correo único sin distinguir mayúsculas
 
 -- +goose Up
 
