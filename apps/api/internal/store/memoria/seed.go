@@ -2,6 +2,7 @@ package memoria
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -41,9 +42,22 @@ var UsuariosSeed = []UsuarioSeed{
 // fechaSeed es fija para que las respuestas de los datos seed sean deterministas
 var fechaSeed = time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
 
+// DestinoSeed es donde se cargan los datos de desarrollo: el store en memoria o el de PostgreSQL
+type DestinoSeed interface {
+	service.AlmacenUsuarios
+	service.AlmacenRoles
+	service.AlmacenPerfiles
+}
+
 // CargarSeed agrega los roles, usuarios y perfiles de desarrollo, costoHash es el
 // costo de bcrypt
-func CargarSeed(ctx context.Context, m *Memoria, costoHash int) error {
+// Si el rol administrador ya existe no hace nada, así se puede llamar en cada arranque
+func CargarSeed(ctx context.Context, m DestinoSeed, costoHash int) error {
+	if _, err := m.BuscarRolPorNombre(ctx, service.RolAdministrador); err == nil {
+		return nil
+	} else if !errors.Is(err, service.ErrNoEncontrado) {
+		return fmt.Errorf("no se pudo revisar el seed: %w", err)
+	}
 	roles := []service.Rol{
 		{
 			ID: IDRolAdministrador, Nombre: service.RolAdministrador,

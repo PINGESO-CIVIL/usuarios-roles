@@ -16,6 +16,22 @@ env:
 jobs:
   calidad:
     runs-on: ubuntu-24.04
+    # PostgreSQL vacío para las pruebas del store (internal/store/postgres)
+    services:
+      postgres:
+        image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+        env:
+          POSTGRES_USER: pruebas
+          POSTGRES_PASSWORD: pruebas
+          POSTGRES_DB: pruebas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pruebas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://pruebas:pruebas@localhost:5432/pruebas?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
@@ -40,7 +56,6 @@ jobs:
           fi
       - run: pnpm typecheck
       - run: pnpm audit --audit-level high
-      # Mientras no existan los e2e (Hito 2), la cobertura sale de las pruebas de Go
       - run: pnpm test:api:cobertura
       - run: pnpm test:web
       - run: pnpm test:spa

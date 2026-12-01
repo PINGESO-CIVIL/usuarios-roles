@@ -27,6 +27,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service/tokens"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/memoria"
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/postgres"
 )
 
 // version se reemplaza al compilar con -ldflags "-X main.version=<sha>"
@@ -99,7 +100,7 @@ func levantarServidor(ctx context.Context) error {
 	}
 	defer pool.Close()
 
-	dep, err := armarDependencias(ctx, cfg, emisor, logger)
+	dep, err := armarDependencias(ctx, cfg, emisor, logger, postgres.Nuevo(pool))
 	if err != nil {
 		return err
 	}
@@ -133,13 +134,15 @@ func levantarServidor(ctx context.Context) error {
 	return servidor.Shutdown(ctxCierre)
 }
 
-// El seed de desarrollo solo se carga en dev y test, en prod el almacén parte vacío
-func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *tokens.Emisor, logger *slog.Logger) (api.Dependencias, error) {
-	almacen := memoria.Nueva()
-	if cfg.EsProduccion() {
-		logger.Warn("store en memoria sin datos seed: en prod nadie puede iniciar sesión hasta que exista el store de PostgreSQL")
-	} else if err := memoria.CargarSeed(ctx, almacen, bcrypt.DefaultCost); err != nil {
-		return api.Dependencias{}, err
+// armarDependencias conecta los services con el almacén
+// El seed de desarrollo solo se carga en dev y test, en prod no se crean cuentas de prueba
+// Si el seed falla (por ejemplo porque la base no responde) se avisa en el log y el
+// servicio arranca igual: /readyz muestra si la base está disponible
+func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *tokens.Emisor, logger *slog.Logger, almacen memoria.DestinoSeed) (api.Dependencias, error) {
+	if !cfg.EsProduccion() {
+		if err := memoria.CargarSeed(ctx, almacen, bcrypt.DefaultCost); err != nil {
+			logger.Warn("no se pudieron cargar los datos de prueba", "error", err)
+		}
 	}
 
 	sesiones, err := service.NuevoSesiones(almacen, almacen, emisor, bcrypt.DefaultCost, time.Now)

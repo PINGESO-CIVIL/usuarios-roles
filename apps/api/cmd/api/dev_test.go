@@ -13,6 +13,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/api"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/config"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service/tokens"
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/memoria"
 )
 
 // TestTokensDePruebaSoloEnDesarrollo arma el servidor igual que main para cada API_ENV
@@ -27,7 +28,7 @@ func TestTokensDePruebaSoloEnDesarrollo(t *testing.T) {
 	esperado := map[string]int{"dev": http.StatusOK, "test": http.StatusNotFound, "prod": http.StatusNotFound}
 	for ambiente, estado := range esperado {
 		t.Run(ambiente, func(t *testing.T) {
-			dep, err := armarDependencias(context.Background(), config.Configuracion{Ambiente: ambiente}, emisor, silencioso)
+			dep, err := armarDependencias(context.Background(), config.Configuracion{Ambiente: ambiente}, emisor, silencioso, memoria.Nueva())
 			if err != nil {
 				t.Fatal(err)
 			}
