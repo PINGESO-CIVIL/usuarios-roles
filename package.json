@@ -19,7 +19,8 @@
     "test:e2e:web": "pnpm --filter web test:e2e",
     "test:spa": "pnpm --filter web test:spa",
     "test:api": "cd apps/api && go test ./...",
-    "test:api:cobertura": "cd apps/api && go test -coverprofile=../../coverage.out ./..."
+    "test:e2e:api": "cd apps/api && go test -count=1 ./e2e/ -e2e",
+    "test:e2e:api:cobertura": "cd apps/api && go test -count=1 ./e2e/ -e2e -cobertura=../../.cobertura-e2e && go tool covdata textfmt -i=../../.cobertura-e2e -o=../../coverage.out"
   },
   "devDependencies": {
     "lefthook": "2.1.10",
