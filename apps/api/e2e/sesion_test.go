@@ -7,21 +7,6 @@ import (
 	"testing"
 )
 
-// Cuenta del seed de desarrollo, que también se carga con API_ENV=test (docs/jwt-de-prueba.md)
-const (
-	correoAdmin     = "admin@dev.local"
-	contrasenaAdmin = "admin-dev-local"
-)
-
-type usuarioActual struct {
-	Correo   string   `json:"correo"`
-	Estado   string   `json:"estado"`
-	Permisos []string `json:"permisos"`
-	Roles    []struct {
-		Nombre string `json:"nombre"`
-	} `json:"roles"`
-}
-
 // Login, sesión actual y logout con la cookie, como lo hace el navegador
 func TestSesionConCookie(t *testing.T) {
 	c := nuevoCliente()

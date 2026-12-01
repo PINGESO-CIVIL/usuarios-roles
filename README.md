@@ -69,3 +69,8 @@ En PowerShell la variable se define con `$env:TEST_DATABASE_URL='...'`. Con la m
 
 La cobertura necesita que la API se apague con SIGTERM para escribirla, y Windows no puede
 enviar esa señal a otro proceso: en Windows el e2e corre igual, pero sin cobertura.
+
+Cada escenario termina en un reporte en Markdown (solo pasos y códigos de estado, sin ids,
+tokens ni fechas) que se compara con su golden en `apps/api/e2e/testdata/`. Si un cambio de
+comportamiento es intencional, se regenera con `cd apps/api && go test -count=1 ./e2e/ -e2e -update`
+y el diff del golden se revisa en el PR.
