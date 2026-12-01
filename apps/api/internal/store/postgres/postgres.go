@@ -1,0 +1,378 @@
+// Paquete postgres implementa los puertos de almacenamiento del service con PostgreSQL
+// Usa las consultas generadas por sqlc en internal/repository y no tiene reglas de negocio
+package postgres
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/repository"
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
+)
+
+// Postgres guarda usuarios, roles y perfiles en la base del servicio
+type Postgres struct {
+	pool *pgxpool.Pool
+	q    *repository.Queries
+}
+
+// Comprobación en compilación de que Postgres cumple los puertos
+var (
+	_ service.AlmacenUsuarios = (*Postgres)(nil)
+	_ service.AlmacenRoles    = (*Postgres)(nil)
+	_ service.AlmacenPerfiles = (*Postgres)(nil)
+)
+
+// Nuevo arma el store sobre un pool de conexiones ya creado
+func Nuevo(pool *pgxpool.Pool) *Postgres {
+	return &Postgres{pool: pool, q: repository.New(pool)}
+}
+
+// Códigos de error de PostgreSQL que se traducen a errores del service
+const (
+	codigoUnico      = "23505" // unique_violation
+	codigoReferencia = "23503" // foreign_key_violation
+)
+
+// traducir convierte los errores de la base en los errores que entiende el service
+func traducir(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return service.ErrNoEncontrado
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		if pgErr.Code == codigoUnico || pgErr.Code == codigoReferencia {
+			return service.ErrConflicto
+		}
+	}
+	return err
+}
+
+// enTransaccion ejecuta fn dentro de una transacción y la confirma solo si fn no falla
+func (p *Postgres) enTransaccion(ctx context.Context, fn func(q *repository.Queries) error) error {
+	return pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
+		return fn(p.q.WithTx(tx))
+	})
+}
+
+// --- Usuarios ---
+
+func aUsuario(u repository.Usuario, rolIDs []uuid.UUID) service.Usuario {
+	return service.Usuario{
+		ID:             u.ID,
+		Correo:         u.Correo,
+		HashContrasena: []byte(u.HashContrasena),
+		Estado:         service.EstadoUsuario(u.Estado),
+		RolIDs:         rolIDs,
+		UltimoAcceso:   u.UltimoAcceso,
+		CreadoEn:       u.CreadoEn,
+		ActualizadoEn:  u.ActualizadoEn,
+	}
+}
+
+// conRoles completa el usuario con los IDs de sus roles
+func (p *Postgres) conRoles(ctx context.Context, u repository.Usuario) (service.Usuario, error) {
+	rolIDs, err := p.q.RolesDeUsuario(ctx, u.ID)
+	if err != nil {
+		return service.Usuario{}, err
+	}
+	return aUsuario(u, rolIDs), nil
+}
+
+// ObtenerUsuario busca por ID
+func (p *Postgres) ObtenerUsuario(ctx context.Context, id uuid.UUID) (service.Usuario, error) {
+	u, err := p.q.ObtenerUsuario(ctx, id)
+	if err != nil {
+		return service.Usuario{}, traducir(err)
+	}
+	return p.conRoles(ctx, u)
+}
+
+// BuscarUsuarioPorCorreo no distingue mayúsculas
+func (p *Postgres) BuscarUsuarioPorCorreo(ctx context.Context, correo string) (service.Usuario, error) {
+	u, err := p.q.BuscarUsuarioPorCorreo(ctx, correo)
+	if err != nil {
+		return service.Usuario{}, traducir(err)
+	}
+	return p.conRoles(ctx, u)
+}
+
+// ListarUsuarios devuelve la página pedida, ordenada por fecha de creación y correo, y el total
+func (p *Postgres) ListarUsuarios(ctx context.Context, f service.FiltroUsuarios) ([]service.Usuario, int, error) {
+	total, err := p.q.ContarUsuarios(ctx, repository.ContarUsuariosParams{Estado: string(f.Estado), Correo: f.Correo})
+	if err != nil {
+		return nil, 0, err
+	}
+	filas, err := p.q.ListarUsuarios(ctx, repository.ListarUsuariosParams{
+		Estado: string(f.Estado),
+		Correo: f.Correo,
+		// El contrato acota la página a 100000 y el límite a 100, así que caben en int32
+		Limite: int32(f.Limite),
+		Desde:  int32(max(f.Pagina-1, 0) * f.Limite),
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	ids := make([]uuid.UUID, len(filas))
+	for i, u := range filas {
+		ids[i] = u.ID
+	}
+	asignaciones, err := p.q.RolesDeUsuarios(ctx, ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	roles := map[uuid.UUID][]uuid.UUID{}
+	for _, a := range asignaciones {
+		roles[a.UsuarioID] = append(roles[a.UsuarioID], a.RolID)
+	}
+	usuarios := make([]service.Usuario, len(filas))
+	for i, u := range filas {
+		usuarios[i] = aUsuario(u, roles[u.ID])
+		if usuarios[i].RolIDs == nil {
+			usuarios[i].RolIDs = []uuid.UUID{}
+		}
+	}
+	return usuarios, int(total), nil
+}
+
+// CrearUsuario guarda la cuenta y sus roles en una sola transacción
+// Un correo repetido, sin distinguir mayúsculas, se rechaza con ErrConflicto
+func (p *Postgres) CrearUsuario(ctx context.Context, u service.Usuario) error {
+	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
+		err := q.CrearUsuario(ctx, repository.CrearUsuarioParams{
+			ID:             u.ID,
+			Correo:         u.Correo,
+			HashContrasena: string(u.HashContrasena),
+			Estado:         string(u.Estado),
+			UltimoAcceso:   u.UltimoAcceso,
+			CreadoEn:       u.CreadoEn,
+			ActualizadoEn:  u.ActualizadoEn,
+		})
+		if err != nil {
+			return err
+		}
+		return asignarRoles(ctx, q, u.ID, u.RolIDs)
+	}))
+}
+
+// ActualizarUsuario reemplaza el usuario completo, incluidos sus roles, en una sola transacción
+func (p *Postgres) ActualizarUsuario(ctx context.Context, u service.Usuario) error {
+	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
+		filas, err := q.ActualizarUsuario(ctx, repository.ActualizarUsuarioParams{
+			ID:             u.ID,
+			Correo:         u.Correo,
+			HashContrasena: string(u.HashContrasena),
+			Estado:         string(u.Estado),
+			UltimoAcceso:   u.UltimoAcceso,
+			ActualizadoEn:  u.ActualizadoEn,
+		})
+		if err != nil {
+			return err
+		}
+		if filas == 0 {
+			return service.ErrNoEncontrado
+		}
+		if err := q.QuitarRolesDeUsuario(ctx, u.ID); err != nil {
+			return err
+		}
+		return asignarRoles(ctx, q, u.ID, u.RolIDs)
+	}))
+}
+
+func asignarRoles(ctx context.Context, q *repository.Queries, usuarioID uuid.UUID, rolIDs []uuid.UUID) error {
+	if len(rolIDs) == 0 {
+		return nil
+	}
+	return q.AsignarRolesAUsuario(ctx, repository.AsignarRolesAUsuarioParams{UsuarioID: usuarioID, RolIds: rolIDs})
+}
+
+// ContarUsuariosConRol cuenta a todos los usuarios que tienen el rol, en cualquier estado
+func (p *Postgres) ContarUsuariosConRol(ctx context.Context, rolID uuid.UUID) (int, error) {
+	n, err := p.q.ContarUsuariosConRol(ctx, rolID)
+	return int(n), err
+}
+
+// ContarUsuariosActivosConRol cuenta a los usuarios activos que tienen el rol
+func (p *Postgres) ContarUsuariosActivosConRol(ctx context.Context, rolID uuid.UUID) (int, error) {
+	n, err := p.q.ContarUsuariosActivosConRol(ctx, rolID)
+	return int(n), err
+}
+
+// --- Roles ---
+
+func aRol(r repository.Rol, permisos []string) service.Rol {
+	if permisos == nil {
+		permisos = []string{}
+	}
+	return service.Rol{
+		ID:            r.ID,
+		Nombre:        r.Nombre,
+		Descripcion:   r.Descripcion,
+		Permisos:      permisos,
+		CreadoEn:      r.CreadoEn,
+		ActualizadoEn: r.ActualizadoEn,
+	}
+}
+
+func (p *Postgres) conPermisos(ctx context.Context, r repository.Rol) (service.Rol, error) {
+	permisos, err := p.q.PermisosDeRol(ctx, r.ID)
+	if err != nil {
+		return service.Rol{}, err
+	}
+	return aRol(r, permisos), nil
+}
+
+// ListarRoles devuelve todos los roles ordenados por nombre
+func (p *Postgres) ListarRoles(ctx context.Context) ([]service.Rol, error) {
+	filas, err := p.q.ListarRoles(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, len(filas))
+	for i, r := range filas {
+		ids[i] = r.ID
+	}
+	todos, err := p.q.PermisosDeRoles(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	permisos := map[uuid.UUID][]string{}
+	for _, rp := range todos {
+		permisos[rp.RolID] = append(permisos[rp.RolID], rp.Permiso)
+	}
+	roles := make([]service.Rol, len(filas))
+	for i, r := range filas {
+		roles[i] = aRol(r, permisos[r.ID])
+	}
+	return roles, nil
+}
+
+// ObtenerRol busca por ID
+func (p *Postgres) ObtenerRol(ctx context.Context, id uuid.UUID) (service.Rol, error) {
+	r, err := p.q.ObtenerRol(ctx, id)
+	if err != nil {
+		return service.Rol{}, traducir(err)
+	}
+	return p.conPermisos(ctx, r)
+}
+
+// BuscarRolPorNombre busca por nombre exacto
+func (p *Postgres) BuscarRolPorNombre(ctx context.Context, nombre string) (service.Rol, error) {
+	r, err := p.q.BuscarRolPorNombre(ctx, nombre)
+	if err != nil {
+		return service.Rol{}, traducir(err)
+	}
+	return p.conPermisos(ctx, r)
+}
+
+// CrearRol guarda el rol y sus permisos en una sola transacción
+func (p *Postgres) CrearRol(ctx context.Context, r service.Rol) error {
+	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
+		err := q.CrearRol(ctx, repository.CrearRolParams{
+			ID:            r.ID,
+			Nombre:        r.Nombre,
+			Descripcion:   r.Descripcion,
+			CreadoEn:      r.CreadoEn,
+			ActualizadoEn: r.ActualizadoEn,
+		})
+		if err != nil {
+			return err
+		}
+		return agregarPermisos(ctx, q, r.ID, r.Permisos)
+	}))
+}
+
+// ActualizarRol reemplaza el rol completo, incluidos sus permisos, en una sola transacción
+func (p *Postgres) ActualizarRol(ctx context.Context, r service.Rol) error {
+	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
+		filas, err := q.ActualizarRol(ctx, repository.ActualizarRolParams{
+			ID:            r.ID,
+			Nombre:        r.Nombre,
+			Descripcion:   r.Descripcion,
+			ActualizadoEn: r.ActualizadoEn,
+		})
+		if err != nil {
+			return err
+		}
+		if filas == 0 {
+			return service.ErrNoEncontrado
+		}
+		if err := q.QuitarPermisosDeRol(ctx, r.ID); err != nil {
+			return err
+		}
+		return agregarPermisos(ctx, q, r.ID, r.Permisos)
+	}))
+}
+
+func agregarPermisos(ctx context.Context, q *repository.Queries, rolID uuid.UUID, permisos []string) error {
+	if len(permisos) == 0 {
+		return nil
+	}
+	return q.AgregarPermisosARol(ctx, repository.AgregarPermisosARolParams{RolID: rolID, Permisos: permisos})
+}
+
+// EliminarRol borra el rol, si está asignado a algún usuario la base lo rechaza con ErrConflicto
+func (p *Postgres) EliminarRol(ctx context.Context, id uuid.UUID) error {
+	filas, err := p.q.EliminarRol(ctx, id)
+	if err != nil {
+		return traducir(err)
+	}
+	if filas == 0 {
+		return service.ErrNoEncontrado
+	}
+	return nil
+}
+
+// --- Perfiles ---
+
+// ObtenerPerfil busca el perfil del usuario
+func (p *Postgres) ObtenerPerfil(ctx context.Context, usuarioID uuid.UUID) (service.Perfil, error) {
+	f, err := p.q.ObtenerPerfil(ctx, usuarioID)
+	if err != nil {
+		return service.Perfil{}, traducir(err)
+	}
+	atributos := map[string]any{}
+	if err := json.Unmarshal(f.Atributos, &atributos); err != nil {
+		return service.Perfil{}, fmt.Errorf("atributos del perfil ilegibles: %w", err)
+	}
+	return service.Perfil{
+		UsuarioID:     f.UsuarioID,
+		Nombre:        f.Nombre,
+		Apellido:      f.Apellido,
+		Telefono:      f.Telefono,
+		FotoURL:       f.FotoURL,
+		Atributos:     atributos,
+		ActualizadoEn: f.ActualizadoEn,
+	}, nil
+}
+
+// GuardarPerfil crea o reemplaza el perfil del usuario
+func (p *Postgres) GuardarPerfil(ctx context.Context, perfil service.Perfil) error {
+	atributos := perfil.Atributos
+	if atributos == nil {
+		atributos = map[string]any{}
+	}
+	datos, err := json.Marshal(atributos)
+	if err != nil {
+		return fmt.Errorf("atributos del perfil inválidos: %w", err)
+	}
+	return traducir(p.q.GuardarPerfil(ctx, repository.GuardarPerfilParams{
+		UsuarioID:     perfil.UsuarioID,
+		Nombre:        perfil.Nombre,
+		Apellido:      perfil.Apellido,
+		Telefono:      perfil.Telefono,
+		FotoURL:       perfil.FotoURL,
+		Atributos:     datos,
+		ActualizadoEn: perfil.ActualizadoEn,
+	}))
+}

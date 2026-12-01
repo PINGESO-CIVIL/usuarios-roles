@@ -1,8 +1,8 @@
 # JWT de prueba para los otros grupos
 
 Explica cómo conseguir tokens del servicio de Usuarios y Roles y cómo
-validarlos en tu servicio. Por ahora los usuarios se guardan en memoria, así que se pierden al
-reiniciar.
+validarlos en tu servicio. Los usuarios, roles y perfiles se guardan en la base PostgreSQL del
+servicio.
 
 - Repositorio: <https://github.com/PINGESO-CIVIL/usuarios-roles>
 - Contrato: [`contracts/openapi.yaml`](../contracts/openapi.yaml). Cópialo a
@@ -37,7 +37,8 @@ go run ./cmd/api
 
 En Windows usa PowerShell y define cada variable con `$env:`, por ejemplo
 `$env:TZ='America/Santiago'`, git Bash no le pasa `TZ` a los programas de Windows. Sin Docker
-no hace falta una base de datos real: por ahora solo la consulta `/readyz`.
+igual necesitas un PostgreSQL con las migraciones de `apps/api/db/migrations` aplicadas, y
+`DATABASE_URL` tiene que apuntar a esa base.
 
 **Sobre la llave de firma:** si `JWT_LLAVE_PRIVADA_ARCHIVO` está vacía, cada reinicio crea una
 llave nueva con otro `kid`, y los tokens anteriores dejan de servir. Basta con pedir un token
@@ -241,7 +242,6 @@ Todos los errores vienen en formato `application/problem+json` (RFC 9457):
 
 ## 7. Qué falta para el Hito 2
 
-- Los datos se guardan en memoria y se pierden al reiniciar. En el Hito 2 pasan a PostgreSQL.
 - `POST /api/sesiones/actual/renovacion` vuelve a emitir el token con los mismos roles y
   permisos, sin revisar si cambiaron.
 - `PUT /api/sesiones/actual/contrasena` revisa el formato, pero todavía no cambia la
