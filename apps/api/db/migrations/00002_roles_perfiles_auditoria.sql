@@ -9,7 +9,7 @@ ALTER TABLE usuarios ADD CONSTRAINT usuarios_estado_check
     CHECK (estado IN ('activo', 'bloqueado', 'inactivo'));
 
 ALTER TABLE usuarios DROP CONSTRAINT usuarios_correo_key;
-CREATE UNIQUE INDEX usuarios_correo_unico ON usuarios (lower(correo));
+-- EVIDENCIA EN ROJO (rama descartable): se quita a propósito el índice único sobre lower(correo)
 
 ALTER TABLE usuarios ADD COLUMN ultimo_acceso timestamptz;
 
@@ -75,7 +75,7 @@ DROP TABLE roles;
 
 ALTER TABLE usuarios DROP COLUMN ultimo_acceso;
 
-DROP INDEX usuarios_correo_unico;
+-- (el índice no existe en esta rama)
 ALTER TABLE usuarios ADD CONSTRAINT usuarios_correo_key UNIQUE (correo);
 
 UPDATE usuarios SET estado = 'bloqueado' WHERE estado = 'inactivo';
