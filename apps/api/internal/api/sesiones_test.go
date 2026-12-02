@@ -195,6 +195,38 @@ func TestRenovarYCambiarContrasena(t *testing.T) {
 		esperar(http.StatusUnprocessableEntity)
 }
 
+func TestContrasenaNuevaDe72CaracteresSupera72Bytes(t *testing.T) {
+	s := nuevoServidorPrueba(t)
+	admin := s.comoAdmin()
+	usuario := s.comoUsuario()
+
+	// 71 caracteres, 72 bytes exactos: debe aceptarse
+	claveExacta := strings.Repeat("a", 70) + "ñ"
+	s.llamar(peticion{metodo: http.MethodPost, ruta: "/api/usuarios", cookie: admin, cuerpo: map[string]any{
+		"correo": "exacta@ejemplo.cl", "contrasena": claveExacta,
+	}}).esperar(http.StatusCreated)
+	s.llamar(peticion{metodo: http.MethodPut, ruta: "/api/sesiones/actual/contrasena", cookie: usuario, cuerpo: map[string]string{
+		"contrasena_actual": "usuario-dev-local", "contrasena_nueva": claveExacta,
+	}}).esperar(http.StatusNoContent)
+
+	// 72 caracteres con ñ (73 bytes) y 40 caracteres con tilde (80 bytes): cumplen maxLength:72 pero exceden bcrypt
+	for _, clave := range []string{strings.Repeat("a", 71) + "ñ", strings.Repeat("á", 40)} {
+		rCrear := s.llamar(peticion{metodo: http.MethodPost, ruta: "/api/usuarios", cookie: admin, cuerpo: map[string]any{
+			"correo": "excede@ejemplo.cl", "contrasena": clave,
+		}}).esperar(http.StatusUnprocessableEntity)
+		if !strings.Contains(rCrear.Header().Get("Content-Type"), "application/problem+json") {
+			t.Fatalf("el 422 debe ser problem+json, llegó %q", rCrear.Header().Get("Content-Type"))
+		}
+
+		rCambio := s.llamar(peticion{metodo: http.MethodPut, ruta: "/api/sesiones/actual/contrasena", cookie: usuario, cuerpo: map[string]string{
+			"contrasena_actual": "usuario-dev-local", "contrasena_nueva": clave,
+		}}).esperar(http.StatusUnprocessableEntity)
+		if !strings.Contains(rCambio.Header().Get("Content-Type"), "application/problem+json") {
+			t.Fatalf("el 422 debe ser problem+json, llegó %q", rCambio.Header().Get("Content-Type"))
+		}
+	}
+}
+
 func TestTokenDeUsuarioInexistenteNoSirveEnSesionActual(t *testing.T) {
 	s := nuevoServidorPrueba(t)
 	token, _, _ := s.emisor.Emitir("dddddddd-dddd-4ddd-8ddd-dddddddddddd", nil, nil)

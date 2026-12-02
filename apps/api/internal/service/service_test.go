@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
@@ -264,6 +266,44 @@ func TestCrearUsuario(t *testing.T) {
 	esperar(t, err, service.ErrValidacion)
 	_, err = e.usuarios.Crear(ctx, service.NuevoUsuario{Correo: "b@x.cl", Contrasena: "clave-segura", RolIDs: []uuid.UUID{uuid.New()}})
 	esperar(t, err, service.ErrValidacion)
+}
+
+func TestContrasenaNuevaConTildesOEneSupera72Bytes(t *testing.T) {
+	e := nuevoEntorno(t)
+	ctx := como(memoria.IDUsuarioUsuario)
+
+	// 71 caracteres, 72 bytes exactos: límite máximo admitido por bcrypt
+	claveExacta := strings.Repeat("a", 70) + "ñ"
+	if utf8.RuneCountInString(claveExacta) != 71 || len(claveExacta) != 72 {
+		t.Fatalf("precondición inválida: %d runes, %d bytes", utf8.RuneCountInString(claveExacta), len(claveExacta))
+	}
+	if _, err := e.usuarios.Crear(context.Background(), service.NuevoUsuario{Correo: "exacta@x.cl", Contrasena: claveExacta}); err != nil {
+		t.Fatalf("una contraseña de 72 bytes exactos debe aceptarse al crear: %v", err)
+	}
+	if err := e.sesiones.CambiarContrasena(ctx, "usuario-dev-local", claveExacta); err != nil {
+		t.Fatalf("una contraseña de 72 bytes exactos debe aceptarse al cambiar: %v", err)
+	}
+
+	// Cumplen el límite de 72 caracteres del contrato, pero superan los 72 bytes de bcrypt
+	casosInvalidos := map[string]string{
+		"72 caracteres con ñ (73 bytes)": strings.Repeat("a", 71) + "ñ",
+		"40 caracteres con á (80 bytes)": strings.Repeat("á", 40),
+		"37 caracteres con á (74 bytes)": strings.Repeat("á", 37),
+	}
+
+	for nombre, clave := range casosInvalidos {
+		t.Run(nombre, func(t *testing.T) {
+			if runes := utf8.RuneCountInString(clave); runes > 72 {
+				t.Fatalf("la clave de prueba excede 72 caracteres (%d)", runes)
+			}
+			if len(clave) <= 72 {
+				t.Fatalf("la clave de prueba no supera 72 bytes (%d)", len(clave))
+			}
+			_, err := e.usuarios.Crear(context.Background(), service.NuevoUsuario{Correo: "larga@x.cl", Contrasena: clave})
+			esperar(t, err, service.ErrValidacion)
+			esperar(t, e.sesiones.CambiarContrasena(ctx, "usuario-dev-local", clave), service.ErrValidacion)
+		})
+	}
 }
 
 func TestListarYObtenerUsuarios(t *testing.T) {
