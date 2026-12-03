@@ -271,7 +271,7 @@ func TestListarYObtenerUsuarios(t *testing.T) {
 	ctx := context.Background()
 
 	pagina, err := e.usuarios.Listar(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 2})
-	if err != nil || pagina.Total != 3 || len(pagina.Datos) != 2 {
+	if err != nil || pagina.Total != 4 || len(pagina.Datos) != 2 {
 		t.Fatalf("página inesperada: %+v, %v", pagina, err)
 	}
 	_, err = e.usuarios.Listar(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 2, Estado: "raro"})

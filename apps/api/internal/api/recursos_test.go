@@ -23,7 +23,7 @@ func TestListarUsuariosPaginado(t *testing.T) {
 		esperar(http.StatusOK).json()
 	datos := r["datos"].([]any)
 	paginacion := r["paginacion"].(map[string]any)
-	if len(datos) != 2 || paginacion["total"] != 3.0 || paginacion["total_paginas"] != 2.0 || paginacion["pagina"] != 1.0 {
+	if len(datos) != 2 || paginacion["total"] != 4.0 || paginacion["total_paginas"] != 2.0 || paginacion["pagina"] != 1.0 {
 		t.Fatalf("página inesperada: %v", r)
 	}
 	filtrado := s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/usuarios?correo=opera&estado=activo", cookie: admin}).
@@ -58,11 +58,11 @@ func TestCrudDeUsuarios(t *testing.T) {
 		"correo": "b@ejemplo.cl", "contrasena": "una-clave-segura", "roles": []string{"no-es-uuid"},
 	}}).esperar(http.StatusUnprocessableEntity)
 	s.llamar(peticion{metodo: http.MethodPost, ruta: "/api/usuarios", cookie: admin, cuerpo: map[string]any{
-		"correo": "b@ejemplo.cl", "contrasena": "una-clave-segura", "roles": []string{"dddddddd-dddd-4ddd-8ddd-dddddddddddd"},
+		"correo": "b@ejemplo.cl", "contrasena": "una-clave-segura", "roles": []string{"99999999-9999-4999-8999-999999999999"},
 	}}).esperar(http.StatusUnprocessableEntity)
 
 	s.llamar(peticion{metodo: http.MethodGet, ruta: ruta, cookie: admin}).esperar(http.StatusOK)
-	s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/usuarios/dddddddd-dddd-4ddd-8ddd-dddddddddddd", cookie: admin}).
+	s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/usuarios/99999999-9999-4999-8999-999999999999", cookie: admin}).
 		esperar(http.StatusNotFound)
 	s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/usuarios/no-es-uuid", cookie: admin}).
 		esperar(http.StatusUnprocessableEntity)

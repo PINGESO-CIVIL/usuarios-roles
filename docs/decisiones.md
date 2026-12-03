@@ -3,7 +3,7 @@
 Aquí se registra en qué se aparta el servicio del documento DAS (Desarrollo de
 Microservicios) y por qué
 
-Última actualización: 1 de diciembre de 2026.
+Última actualización: 3 de diciembre de 2026.
 
 ## Desviaciones
 
@@ -41,9 +41,11 @@ Todas van con versión exacta.
 
 ## Decisiones dentro de lo que permite el DAS
 
-| Decisión                                                                                                                                                                                                    | Qué permite el DAS                               | Por qué                                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| El e2e usa `TEST_DATABASE_URL` y crea su propia base, `usuarios_roles_e2e`, en ese servidor. No usa Testcontainers. En el CI es el mismo PostgreSQL que levanta el job `calidad` para las pruebas del store | Testcontainers o `TEST_DATABASE_URL` (sección 9) | Testcontainers agrega decenas de dependencias nuevas que Trivy revisa en cada PR. La base propia evita chocar con las pruebas del store, que borran el esquema de su base |
+| Decisión                                                                                                                                                                                                                                                                  | Qué permite el DAS                               | Por qué                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| El e2e usa `TEST_DATABASE_URL` y crea su propia base, `usuarios_roles_e2e`, en ese servidor. No usa Testcontainers. En el CI es el mismo PostgreSQL que levanta el job `calidad` para las pruebas del store                                                               | Testcontainers o `TEST_DATABASE_URL` (sección 9) | Testcontainers agrega decenas de dependencias nuevas que Trivy revisa en cada PR. La base propia evita chocar con las pruebas del store, que borran el esquema de su base                                                              |
+| Perfil `dev` de Docker Compose con los servicios `seed` y `mailpit`. `seed` es el subcomando `seed` del binario de la API: carga en una transacción los roles y las cuentas de prueba que falten y termina. La API sigue cargando el seed sola con `API_ENV=dev` o `test` | Perfil `dev` con seed y Mailpit (sección 4)      | Los otros grupos levantan el servicio con `docker compose up` sin perfil y necesitan las cuentas de prueba, así que el seed automático se mantiene. El seed revisa cada elemento por id: correrlo varias veces no duplica nada         |
+| Mailpit v1.31.3 fijado por el digest del índice multi-arquitectura (`sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d`), con la bandeja web solo en `127.0.0.1:8025`                                                                               | Mailpit en el perfil `dev`                       | El digest asegura la misma imagen en amd64 y arm64. Trivy encuentra 10 hallazgos HIGH con arreglo en sus paquetes de Alpine (3 de diciembre). No es una imagen nuestra: solo corre en el perfil `dev`, nunca en el CI ni en producción |
 
 ## Acuerdos del equipo
 

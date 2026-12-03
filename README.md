@@ -32,8 +32,25 @@ En `.env`, `JWT_LLAVE_PRIVADA_ARCHIVO` va vacía en desarrollo: el servicio gene
 arrancar. La contraseña de `POSTGRES_PASSWORD` tiene que ser la misma que va en `DATABASE_URL`.
 
 Para entrar a la app web se pueden usar los usuarios de prueba, por ejemplo `admin@dev.local`
-con la contraseña `admin-dev-local`. La lista completa está en
+con la contraseña `admin-dev-local`. `bloqueado@dev.local` (`bloqueado-dev-local`) es una
+cuenta bloqueada para ver el 403. La lista completa está en
 [`docs/jwt-de-prueba.md`](docs/jwt-de-prueba.md).
+
+### Perfil `dev`
+
+```bash
+docker compose --profile dev up -d --build
+docker compose --profile dev down
+```
+
+Además de lo anterior, levanta dos servicios:
+
+- `seed`: carga los roles y las cuentas de prueba que falten y termina. La API también las carga
+  sola al arrancar con `API_ENV=dev` o `test`, así que sin el perfil igual existen. Correr el
+  seed varias veces no duplica nada.
+- `mailpit`: servidor de correo de prueba, con su bandeja en http://127.0.0.1:8025.
+
+Sin `--profile dev` no se levanta ninguno de los dos.
 
 ## Comandos
 
