@@ -153,13 +153,14 @@ func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *to
 		return api.Dependencias{}, err
 	}
 	return api.Dependencias{
-		PublicarDocs: !cfg.EsProduccion(),
-		RegistrarDev: cfg.EsDesarrollo(),
-		Sesiones:     sesiones,
-		Desarrollo:   sesiones,
-		Usuarios:     service.NuevoUsuarios(almacen, almacen, bcrypt.DefaultCost, time.Now),
-		Roles:        service.NuevoRoles(almacen, almacen, time.Now),
-		Perfiles:     service.NuevoPerfiles(almacen, almacen, time.Now),
+		PublicarDocs:   !cfg.EsProduccion(),
+		RegistrarDev:   cfg.EsDesarrollo(),
+		OrigenFrontend: cfg.FrontendURL,
+		Sesiones:       sesiones,
+		Desarrollo:     sesiones,
+		Usuarios:       service.NuevoUsuarios(almacen, almacen, bcrypt.DefaultCost, time.Now),
+		Roles:          service.NuevoRoles(almacen, almacen, time.Now),
+		Perfiles:       service.NuevoPerfiles(almacen, almacen, time.Now),
 	}, nil
 }
 

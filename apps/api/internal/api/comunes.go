@@ -157,6 +157,8 @@ func traducirError(err error) error {
 		return huma.Error401Unauthorized(mensaje)
 	case errors.Is(err, service.ErrCuentaNoActiva), errors.Is(err, service.ErrSinPermiso):
 		return huma.Error403Forbidden(mensaje)
+	case errors.Is(err, service.ErrDemasiadosIntentos):
+		return huma.Error429TooManyRequests(mensaje)
 	default:
 		slog.Error("error de negocio sin traducción", "error", err)
 		return huma.Error500InternalServerError("Error interno del servidor")

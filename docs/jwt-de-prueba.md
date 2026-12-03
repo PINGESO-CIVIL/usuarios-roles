@@ -240,13 +240,14 @@ En tu middleware, lee primero `Authorization: Bearer <token>` y, si no viene, la
 
 Todos los errores vienen en formato `application/problem+json` (RFC 9457):
 
-| Estado | Cuándo                                                                                                                                                          |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 401    | Sin token, con un token inválido o vencido, con credenciales incorrectas en el login, o al renovar o cambiar la contraseña con una cuenta que ya no está activa |
-| 403    | El token es válido pero no tiene el permiso del endpoint, o la cuenta del login está bloqueada o inactiva                                                       |
-| 404    | El recurso no existe, o se llama a `/api/dev/tokens` fuera de `dev`                                                                                             |
-| 409    | Correo o nombre de rol repetido, se intenta borrar un rol asignado o quitar al último administrador                                                             |
-| 422    | El body o los parámetros no cumplen el contrato, o la contraseña actual no coincide al cambiarla                                                                |
+| Estado | Cuándo                                                                                                                                                                                    |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401    | Sin token, con un token inválido o vencido, con credenciales incorrectas en el login, o al renovar o cambiar la contraseña con una cuenta que ya no está activa                           |
+| 403    | El token es válido pero no tiene el permiso del endpoint, la cuenta del login está bloqueada o inactiva, o un cambio con la cookie de sesión viene de un origen distinto a `FRONTEND_URL` |
+| 404    | El recurso no existe, o se llama a `/api/dev/tokens` fuera de `dev`                                                                                                                       |
+| 409    | Correo o nombre de rol repetido, se intenta borrar un rol asignado o quitar al último administrador                                                                                       |
+| 422    | El body o los parámetros no cumplen el contrato, o la contraseña actual no coincide al cambiarla                                                                                          |
+| 429    | El login recibió 5 intentos fallidos con ese correo en 15 minutos: queda bloqueado 15 minutos                                                                                             |
 
 ## 7. Renovación y cambio de contraseña
 

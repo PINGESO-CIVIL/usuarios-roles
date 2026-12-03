@@ -83,9 +83,10 @@ func registrarSesiones(api huma.API, s ServicioSesiones) {
 		Summary:     "Inicia sesión con correo y contraseña",
 		Description: "Fija la cookie `sesion` con el JWT y devuelve el usuario. El token no va en el body. " +
 			"Un correo inexistente y una contraseña incorrecta dan el mismo 401. El 403 (cuenta no activa) " +
-			"solo aparece con la contraseña correcta.",
+			"solo aparece con la contraseña correcta. Después de 5 intentos fallidos con el mismo correo en " +
+			"15 minutos, ese correo queda bloqueado 15 minutos y responde 429, exista o no.",
 		Tags:   []string{etiquetaSesiones},
-		Errors: []int{http.StatusUnauthorized, http.StatusForbidden},
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests},
 	}), func(ctx context.Context, in *entradaIniciarSesion) (*salidaSesion, error) {
 		sesion, err := s.Iniciar(ctx, in.Body.Correo, in.Body.Contrasena)
 		if err != nil {

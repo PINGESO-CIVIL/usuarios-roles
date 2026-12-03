@@ -69,6 +69,11 @@ export function avisoDeInicioSesion(error: unknown): Aviso | null {
         titulo: "Tu cuenta no está activa",
         detalle: "Pide a quien administra el sistema que revise tu cuenta.",
       }
+    case 429:
+      return {
+        titulo: "Demasiados intentos",
+        detalle: "Por seguridad, espera unos minutos antes de volver a intentar.",
+      }
     case 422:
       return {
         titulo: "Revisa los datos marcados",

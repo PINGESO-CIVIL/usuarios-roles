@@ -36,7 +36,8 @@ type servidorPrueba struct {
 }
 
 type opcionesServidor struct {
-	registrarDev bool
+	registrarDev   bool
+	origenFrontend string // FRONTEND_URL, activa la revisión de Origin
 }
 
 func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPrueba {
@@ -61,13 +62,14 @@ func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPr
 		t.Fatal(err)
 	}
 	handler, _ := NuevoServidor(Dependencias{
-		PublicarDocs: true,
-		RegistrarDev: op.registrarDev,
-		Sesiones:     sesiones,
-		Desarrollo:   sesiones,
-		Usuarios:     service.NuevoUsuarios(m, m, bcrypt.MinCost, time.Now),
-		Roles:        service.NuevoRoles(m, m, time.Now),
-		Perfiles:     service.NuevoPerfiles(m, m, time.Now),
+		OrigenFrontend: op.origenFrontend,
+		PublicarDocs:   true,
+		RegistrarDev:   op.registrarDev,
+		Sesiones:       sesiones,
+		Desarrollo:     sesiones,
+		Usuarios:       service.NuevoUsuarios(m, m, bcrypt.MinCost, time.Now),
+		Roles:          service.NuevoRoles(m, m, time.Now),
+		Perfiles:       service.NuevoPerfiles(m, m, time.Now),
 	})
 	return &servidorPrueba{t: t, handler: handler, emisor: emisor}
 }

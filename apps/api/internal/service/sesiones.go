@@ -21,6 +21,7 @@ type Sesiones struct {
 	ahora        Reloj
 	costoHash    int
 	hashFicticio []byte
+	intentos     *intentosLogin
 }
 
 // SesionIniciada es el resultado de un login o una renovación
@@ -44,30 +45,44 @@ func NuevoSesiones(usuarios AlmacenUsuarios, roles AlmacenRoles, emisor *tokens.
 	if err != nil {
 		return nil, fmt.Errorf("no se pudo preparar el hash ficticio: %w", err)
 	}
-	return &Sesiones{usuarios: usuarios, roles: roles, emisor: emisor, ahora: ahora, costoHash: costoHash, hashFicticio: ficticio}, nil
+	return &Sesiones{
+		usuarios: usuarios, roles: roles, emisor: emisor, ahora: ahora, costoHash: costoHash,
+		hashFicticio: ficticio, intentos: nuevosIntentosLogin(),
+	}, nil
 }
 
 // Iniciar valida las credenciales y emite un token, un correo inexistente y una
 // contraseña incorrecta dan el mismo error
 func (s *Sesiones) Iniciar(ctx context.Context, correo, contrasena string) (SesionIniciada, error) {
-	credencialesInvalidas := nuevoError(ErrCredenciales, "Correo o contraseña incorrectos")
+	correo = normalizarCorreo(correo)
+	// Un correo con demasiados fallos seguidos queda bloqueado un rato, aunque ahora venga
+	// la contraseña correcta. Se revisa antes que todo, así responde igual exista o no
+	if s.intentos.bloqueado(correo, s.ahora()) {
+		return SesionIniciada{}, nuevoError(ErrDemasiadosIntentos,
+			"Demasiados intentos fallidos con este correo, espera unos minutos antes de volver a intentar")
+	}
+	credencialesInvalidas := func() (SesionIniciada, error) {
+		s.intentos.fallo(correo, s.ahora())
+		return SesionIniciada{}, nuevoError(ErrCredenciales, "Correo o contraseña incorrectos")
+	}
 	// bcrypt ignora lo que pasa de 72 bytes: sin este rechazo, una contraseña de 72 bytes
 	// seguida de cualquier cosa entraría. Va antes de buscar el correo para no revelar si existe
 	if len(contrasena) > largoMaximoContrasena {
-		return SesionIniciada{}, credencialesInvalidas
+		return credencialesInvalidas()
 	}
 
-	u, err := s.usuarios.BuscarUsuarioPorCorreo(ctx, normalizarCorreo(correo))
+	u, err := s.usuarios.BuscarUsuarioPorCorreo(ctx, correo)
 	if errors.Is(err, ErrNoEncontrado) {
 		_ = bcrypt.CompareHashAndPassword(s.hashFicticio, []byte(contrasena))
-		return SesionIniciada{}, credencialesInvalidas
+		return credencialesInvalidas()
 	}
 	if err != nil {
 		return SesionIniciada{}, err
 	}
 	if bcrypt.CompareHashAndPassword(u.HashContrasena, []byte(contrasena)) != nil {
-		return SesionIniciada{}, credencialesInvalidas
+		return credencialesInvalidas()
 	}
+	s.intentos.exito(correo)
 	// Solo con la contraseña correcta se revela que la cuenta no está activa
 	if u.Estado != EstadoActivo {
 		return SesionIniciada{}, nuevoError(ErrCuentaNoActiva, "La cuenta no está activa")
