@@ -9,11 +9,8 @@ import (
 // Escenario 2 (MF-24): con dos administradores activos, dos bajas simultáneas no pueden
 // dejar al sistema sin administradores; exactamente una debe pasar y la otra recibir 409
 //
-// Hoy la revisión y el guardado no están en una misma transacción y las dos bajas pasan
-// (auditoría del 1/12: 100 de 100 intentos). Se activa cuando el arreglo de MF-24 esté en main
+// Antes del arreglo (#61) las dos bajas pasaban (auditoría del 1/12: 100 de 100 intentos)
 func TestBajasSimultaneasDeLosDosUltimosAdministradores(t *testing.T) {
-	t.Skip("pendiente del arreglo de MF-24 (último administrador en una transacción)")
-
 	rep := nuevoReporte("administradores",
 		"Escenario: bajas simultáneas de los dos últimos administradores",
 		"Protege MF-24: siempre queda al menos un administrador activo.")
