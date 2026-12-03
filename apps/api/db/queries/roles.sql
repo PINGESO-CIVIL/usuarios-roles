@@ -46,3 +46,10 @@ WHERE rol_id = $1;
 -- name: AgregarPermisosARol :exec
 INSERT INTO rol_permisos (rol_id, permiso)
 SELECT sqlc.arg(rol_id), unnest(sqlc.arg(permisos)::text[]);
+
+-- name: BloquearRolPorNombre :one
+-- Bloquea la fila del rol hasta el fin de la transacción, así los cambios que la piden no corren a la vez
+SELECT id
+FROM roles
+WHERE nombre = $1
+FOR UPDATE;

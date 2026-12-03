@@ -208,3 +208,67 @@ func TestNoEncontrados(t *testing.T) {
 		t.Fatal("correo")
 	}
 }
+
+// Dos administradores se desactivan al mismo tiempo, uno de los dos tiene que fallar
+func TestNuncaQuedanCeroAdministradores(t *testing.T) {
+	m := conSeed(t)
+	ctx := context.Background()
+	operador, err := m.ObtenerUsuario(ctx, IDUsuarioOperador)
+	if err != nil {
+		t.Fatal(err)
+	}
+	operador.RolIDs = []uuid.UUID{IDRolAdministrador}
+	if err := m.ActualizarUsuario(ctx, operador); err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	errores := make([]error, 2)
+	for i, id := range []uuid.UUID{IDUsuarioAdmin, IDUsuarioOperador} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			u, err := m.ObtenerUsuario(ctx, id)
+			if err != nil {
+				errores[i] = err
+				return
+			}
+			u.Estado = service.EstadoInactivo
+			errores[i] = m.ActualizarUsuario(ctx, u)
+		}()
+	}
+	wg.Wait()
+
+	fallidos := 0
+	for _, err := range errores {
+		if err != nil {
+			if !errors.Is(err, service.ErrSinAdministradores) {
+				t.Fatalf("error inesperado: %v", err)
+			}
+			fallidos++
+		}
+	}
+	if fallidos != 1 {
+		t.Fatalf("se esperaba que fallara uno, fallaron %d", fallidos)
+	}
+	activos, _ := m.ContarUsuariosActivosConRol(ctx, IDRolAdministrador)
+	if activos != 1 {
+		t.Fatalf("debía quedar 1 administrador activo, quedan %d", activos)
+	}
+}
+
+func TestRegistrarAcceso(t *testing.T) {
+	m := conSeed(t)
+	ctx := context.Background()
+	cuando := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	if err := m.RegistrarAcceso(ctx, IDUsuarioAdmin, cuando); err != nil {
+		t.Fatal(err)
+	}
+	u, _ := m.ObtenerUsuario(ctx, IDUsuarioAdmin)
+	if u.UltimoAcceso == nil || !u.UltimoAcceso.Equal(cuando) {
+		t.Fatalf("último acceso: se esperaba %v, llegó %v", cuando, u.UltimoAcceso)
+	}
+	if err := m.RegistrarAcceso(ctx, uuid.New(), cuando); !errors.Is(err, service.ErrNoEncontrado) {
+		t.Fatalf("se esperaba ErrNoEncontrado, llegó %v", err)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -166,8 +167,23 @@ func (p *Postgres) CrearUsuario(ctx context.Context, u service.Usuario) error {
 }
 
 // ActualizarUsuario reemplaza el usuario completo, incluidos sus roles, en una sola transacción
+// Si el cambio deja al sistema sin administradores activos, lo deshace y devuelve ErrSinAdministradores
 func (p *Postgres) ActualizarUsuario(ctx context.Context, u service.Usuario) error {
 	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
+		// Bloquea la fila del rol administrador, así dos cambios que podrían dejar al
+		// sistema sin administradores no corren a la vez y el segundo ve lo que hizo el primero
+		adminID, err := q.BloquearRolPorNombre(ctx, service.RolAdministrador)
+		hayRolAdmin := err == nil
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		var adminsAntes int64
+		if hayRolAdmin {
+			if adminsAntes, err = q.ContarUsuariosActivosConRol(ctx, adminID); err != nil {
+				return err
+			}
+		}
+
 		filas, err := q.ActualizarUsuario(ctx, repository.ActualizarUsuarioParams{
 			ID:             u.ID,
 			Correo:         u.Correo,
@@ -185,8 +201,34 @@ func (p *Postgres) ActualizarUsuario(ctx context.Context, u service.Usuario) err
 		if err := q.QuitarRolesDeUsuario(ctx, u.ID); err != nil {
 			return err
 		}
-		return asignarRoles(ctx, q, u.ID, u.RolIDs)
+		if err := asignarRoles(ctx, q, u.ID, u.RolIDs); err != nil {
+			return err
+		}
+
+		// Si antes había administradores activos y con este cambio no queda ninguno, se deshace
+		if hayRolAdmin && adminsAntes > 0 {
+			adminsDespues, err := q.ContarUsuariosActivosConRol(ctx, adminID)
+			if err != nil {
+				return err
+			}
+			if adminsDespues == 0 {
+				return service.ErrSinAdministradores
+			}
+		}
+		return nil
 	}))
+}
+
+// RegistrarAcceso cambia solo el último acceso del usuario
+func (p *Postgres) RegistrarAcceso(ctx context.Context, id uuid.UUID, cuando time.Time) error {
+	filas, err := p.q.RegistrarAcceso(ctx, repository.RegistrarAccesoParams{ID: id, UltimoAcceso: &cuando})
+	if err != nil {
+		return traducir(err)
+	}
+	if filas == 0 {
+		return service.ErrNoEncontrado
+	}
+	return nil
 }
 
 func asignarRoles(ctx context.Context, q *repository.Queries, usuarioID uuid.UUID, rolIDs []uuid.UUID) error {

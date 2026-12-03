@@ -10,7 +10,7 @@ FROM usuarios
 WHERE lower(correo) = lower(sqlc.arg(correo));
 
 -- name: ListarUsuarios :many
--- estado y correo son opcionales: si vienen vacíos no filtran
+-- estado y correo son opcionales, si vienen vacíos no filtran
 SELECT *
 FROM usuarios
 WHERE (sqlc.arg(estado)::text = '' OR estado = sqlc.arg(estado))
@@ -31,6 +31,12 @@ VALUES ($1, $2, $3, $4, $5, $6, $7);
 -- name: ActualizarUsuario :execrows
 UPDATE usuarios
 SET correo = $2, hash_contrasena = $3, estado = $4, ultimo_acceso = $5, actualizado_en = $6
+WHERE id = $1;
+
+-- name: RegistrarAcceso :execrows
+-- Solo cambia el último acceso, para que un login no pise otros cambios del usuario
+UPDATE usuarios
+SET ultimo_acceso = $2
 WHERE id = $1;
 
 -- name: RolesDeUsuario :many
