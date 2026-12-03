@@ -37,12 +37,13 @@ con la contraseña `admin-dev-local`. La lista completa está en
 
 ## Comandos
 
-| Comando         | Qué hace                                                              |
-| --------------- | --------------------------------------------------------------------- |
-| `pnpm codegen`  | Regenera el contrato y los tipos del frontend desde los structs de Go |
-| `pnpm test`     | Corre todas las pruebas: API, frontend y spa-server                   |
-| `pnpm test:api` | Corre solo las pruebas de la API                                      |
-| `pnpm verify`   | Revisa formato, lint y `go vet`                                       |
+| Comando            | Qué hace                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `pnpm codegen`     | Regenera el contrato y los tipos del frontend desde los structs de Go                                           |
+| `pnpm test`        | Corre todas las pruebas: API, frontend y spa-server                                                             |
+| `pnpm test:api`    | Corre solo las pruebas de la API                                                                                |
+| `pnpm test:api:tz` | Corre las pruebas de la API con `TZ=UTC` y con `TZ=Pacific/Auckland` (Linux o macOS; en Windows Go ignora `TZ`) |
+| `pnpm verify`      | Revisa formato, lint y `go vet`                                                                                 |
 
 ## Pruebas e2e
 

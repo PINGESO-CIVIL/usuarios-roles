@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { http, HttpResponse } from "msw"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cuentas, reiniciarSesionSimulada } from "@/mocks/handlers"
 import { servidor } from "@/mocks/servidor"
 import { URL_API } from "@/pruebas/configuracion"
@@ -31,6 +31,17 @@ function montar(props: Partial<Parameters<typeof SesionActual>[0]> = {}) {
 }
 
 describe("sesion-actual", () => {
+  // Reloj fijo al mediodía local: con la hora real, entre las 23:50 y las 23:59 el vencimiento
+  // (ahora + 10 minutos) caía al día siguiente y el texto cambiaba de "a las" a "el" (N3)
+  // Solo se falsea Date, los timers siguen reales para MSW, react-query y userEvent
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(2026, 11, 3, 12, 0))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it("muestra el usuario, sus roles y sus permisos", async () => {
     reiniciarSesionSimulada(usuarioDe("admin@dev.local"))
     montar()
