@@ -11,10 +11,11 @@ WHERE lower(correo) = lower(sqlc.arg(correo));
 
 -- name: ListarUsuarios :many
 -- estado y correo son opcionales, si vienen vacíos no filtran
+-- El correo se busca como texto literal: % y _ no son comodines
 SELECT *
 FROM usuarios
 WHERE (sqlc.arg(estado)::text = '' OR estado = sqlc.arg(estado))
-  AND (sqlc.arg(correo)::text = '' OR lower(correo) LIKE '%' || lower(sqlc.arg(correo)) || '%')
+  AND (sqlc.arg(correo)::text = '' OR strpos(lower(correo), lower(sqlc.arg(correo))) > 0)
 ORDER BY creado_en, correo
 LIMIT sqlc.arg(limite) OFFSET sqlc.arg(desde);
 
@@ -22,15 +23,17 @@ LIMIT sqlc.arg(limite) OFFSET sqlc.arg(desde);
 SELECT count(*)
 FROM usuarios
 WHERE (sqlc.arg(estado)::text = '' OR estado = sqlc.arg(estado))
-  AND (sqlc.arg(correo)::text = '' OR lower(correo) LIKE '%' || lower(sqlc.arg(correo)) || '%');
+  AND (sqlc.arg(correo)::text = '' OR strpos(lower(correo), lower(sqlc.arg(correo))) > 0);
 
 -- name: CrearUsuario :exec
 INSERT INTO usuarios (id, correo, hash_contrasena, estado, ultimo_acceso, creado_en, actualizado_en)
 VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: ActualizarUsuario :execrows
+-- No toca la contraseña ni el último acceso: los cambian CambiarContrasena y RegistrarAcceso,
+-- así un cambio del administrador no pisa una contraseña nueva o un login que ocurra a la vez
 UPDATE usuarios
-SET correo = $2, hash_contrasena = $3, estado = $4, ultimo_acceso = $5, actualizado_en = $6
+SET correo = $2, estado = $3, actualizado_en = $4
 WHERE id = $1;
 
 -- name: RegistrarAcceso :execrows

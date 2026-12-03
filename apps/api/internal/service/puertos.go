@@ -10,6 +10,9 @@ import (
 // Interfaces de almacenamiento que consume el service
 // Si el registro no existe se devuelve ErrNoEncontrado, y si choca
 // con una restricción de unicidad (correo o nombre de rol) se devuelve ErrConflicto
+// (en PostgreSQL, ErrCorreoOcupado o ErrNombreRolOcupado). Un rol inexistente al asignarlo
+// da ErrRolInexistente, borrar un rol asignado da ErrRolAsignado y un valor que la base
+// rechaza (CHECK o byte nulo) da ErrDatoInvalido
 // Los métodos devuelven copias, modificar lo recibido no altera lo guardado
 
 // AlmacenUsuarios guarda las cuentas
@@ -21,8 +24,9 @@ type AlmacenUsuarios interface {
 	ListarUsuarios(ctx context.Context, filtro FiltroUsuarios) ([]Usuario, int, error)
 	// CrearUsuario rechaza con ErrConflicto un correo repetido sin distinguir mayúsculas
 	CrearUsuario(ctx context.Context, u Usuario) error
-	// ActualizarUsuario reemplaza el usuario completo y rechaza con ErrSinAdministradores
-	// el cambio que deja al sistema sin administradores activos
+	// ActualizarUsuario reemplaza el correo, el estado, la fecha de actualización y los roles
+	// No toca la contraseña ni el último acceso, que cambian CambiarContrasena y RegistrarAcceso
+	// Rechaza con ErrSinAdministradores el cambio que deja al sistema sin administradores activos
 	// La revisión y el guardado son atómicos, dos cambios simultáneos no pueden dejarlo en cero
 	ActualizarUsuario(ctx context.Context, u Usuario) error
 	// RegistrarAcceso cambia solo el último acceso del usuario

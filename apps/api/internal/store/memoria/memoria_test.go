@@ -138,9 +138,7 @@ func TestDevuelveCopias(t *testing.T) {
 		t.Fatal("modificar la copia del perfil alteró lo guardado")
 	}
 
-	u.UltimoAcceso = &ahora
-	u.RolIDs = []uuid.UUID{IDRolAdministrador}
-	_ = m.ActualizarUsuario(ctx, u)
+	_ = m.RegistrarAcceso(ctx, IDUsuarioAdmin, ahora)
 	conAcceso, _ := m.ObtenerUsuario(ctx, IDUsuarioAdmin)
 	*conAcceso.UltimoAcceso = time.Time{}
 	final, _ := m.ObtenerUsuario(ctx, IDUsuarioAdmin)

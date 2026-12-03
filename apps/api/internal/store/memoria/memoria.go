@@ -119,7 +119,10 @@ func (m *Memoria) ActualizarUsuario(_ context.Context, u service.Usuario) error 
 		return service.ErrConflicto
 	}
 	adminsAntes := m.administradoresActivos()
-	m.usuarios[u.ID] = copiarUsuario(u)
+	// La contraseña y el último acceso se conservan: los cambian CambiarContrasena y RegistrarAcceso
+	nuevo := copiarUsuario(u)
+	nuevo.HashContrasena, nuevo.UltimoAcceso = anterior.HashContrasena, anterior.UltimoAcceso
+	m.usuarios[u.ID] = nuevo
 	if adminsAntes > 0 && m.administradoresActivos() == 0 {
 		m.usuarios[u.ID] = anterior
 		return service.ErrSinAdministradores

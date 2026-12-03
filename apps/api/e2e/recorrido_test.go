@@ -58,6 +58,10 @@ func recorrerUsuarios(t *testing.T, rep *reporte, admin *cliente) (ana, beto usu
 	rep.dato("página, límite, total y páginas", []int{lista.Paginacion.Pagina, lista.Paginacion.Limite, lista.Paginacion.Total, lista.Paginacion.TotalPaginas})
 	rep.paso("listar con un estado desconocido", admin.llamar(t, http.MethodGet, "/api/usuarios?estado=borrado", nil))
 	rep.paso("listar con un límite sobre 100", admin.llamar(t, http.MethodGet, "/api/usuarios?limite=101", nil))
+	l = admin.llamar(t, http.MethodGet, "/api/usuarios?correo=%25", nil)
+	rep.paso("listar filtrando por % (texto literal, no comodín)", l)
+	rep.dato("total", leer[listaUsuarios](t, l).Paginacion.Total)
+	rep.paso("listar filtrando por un byte nulo", admin.llamar(t, http.MethodGet, "/api/usuarios?correo=%00", nil))
 
 	rep.paso("ver a ana", admin.llamar(t, http.MethodGet, "/api/usuarios/"+ana.ID, nil))
 	rep.paso("ver un usuario que no existe", admin.llamar(t, http.MethodGet, "/api/usuarios/"+idInexistente, nil))
@@ -124,6 +128,8 @@ func recorrerRoles(t *testing.T, rep *reporte, admin *cliente, ana usuario) {
 	rep.paso("crear auditor_recorrido otra vez", crear("auditor_recorrido"))
 	rep.paso("crear con un nombre en mayúsculas", crear("Auditor"))
 	rep.paso("crear con un permiso sin formato", crear("mal_permiso", "sin-formato"))
+	rep.paso("crear con un byte nulo en la descripción", admin.llamar(t, http.MethodPost, "/api/roles",
+		map[string]any{"nombre": "nulo_recorrido", "descripcion": "a\x00b", "permisos": []string{}}))
 
 	rep.paso("ver auditor_recorrido", admin.llamar(t, http.MethodGet, "/api/roles/"+auditor.ID, nil))
 	rep.paso("ver un rol que no existe", admin.llamar(t, http.MethodGet, "/api/roles/"+idInexistente, nil))
@@ -180,6 +186,8 @@ func recorrerPerfiles(t *testing.T, rep *reporte, admin *cliente, ana usuario) {
 	rep.dato("nombre, apellido y atributos", strings.Join([]string{p.Nombre, p.Apellido, lista(claves(p.Atributos))}, " · "))
 	rep.paso("guardar con un teléfono inválido", admin.llamar(t, http.MethodPut, ruta, map[string]any{"nombre": "Ana", "apellido": "Pérez", "telefono": "123"}))
 	rep.paso("guardar sin apellido", admin.llamar(t, http.MethodPut, ruta, map[string]any{"nombre": "Ana"}))
+	rep.paso("guardar con un byte nulo en el nombre", admin.llamar(t, http.MethodPut, ruta, map[string]any{"nombre": "A\x00na", "apellido": "Pérez"}))
+	rep.paso("guardar con un carácter nulo en los atributos", admin.llamar(t, http.MethodPut, ruta, map[string]any{"nombre": "Ana", "apellido": "Pérez", "atributos": map[string]any{"nota": "a\x00b"}}))
 	rep.paso("guardar el perfil de un usuario que no existe", admin.llamar(t, http.MethodPut, "/api/usuarios/"+idInexistente+"/perfil", map[string]any{"nombre": "X", "apellido": "Y"}))
 	rep.paso("ver el perfil de un usuario que no existe", admin.llamar(t, http.MethodGet, "/api/usuarios/"+idInexistente+"/perfil", nil))
 

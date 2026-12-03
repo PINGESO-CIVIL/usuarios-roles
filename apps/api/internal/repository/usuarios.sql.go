@@ -14,26 +14,24 @@ import (
 
 const actualizarUsuario = `-- name: ActualizarUsuario :execrows
 UPDATE usuarios
-SET correo = $2, hash_contrasena = $3, estado = $4, ultimo_acceso = $5, actualizado_en = $6
+SET correo = $2, estado = $3, actualizado_en = $4
 WHERE id = $1
 `
 
 type ActualizarUsuarioParams struct {
-	ID             uuid.UUID
-	Correo         string
-	HashContrasena string
-	Estado         string
-	UltimoAcceso   *time.Time
-	ActualizadoEn  time.Time
+	ID            uuid.UUID
+	Correo        string
+	Estado        string
+	ActualizadoEn time.Time
 }
 
+// No toca la contraseña ni el último acceso: los cambian CambiarContrasena y RegistrarAcceso,
+// así un cambio del administrador no pisa una contraseña nueva o un login que ocurra a la vez
 func (q *Queries) ActualizarUsuario(ctx context.Context, arg ActualizarUsuarioParams) (int64, error) {
 	result, err := q.db.Exec(ctx, actualizarUsuario,
 		arg.ID,
 		arg.Correo,
-		arg.HashContrasena,
 		arg.Estado,
-		arg.UltimoAcceso,
 		arg.ActualizadoEn,
 	)
 	if err != nil {
@@ -83,7 +81,7 @@ const contarUsuarios = `-- name: ContarUsuarios :one
 SELECT count(*)
 FROM usuarios
 WHERE ($1::text = '' OR estado = $1)
-  AND ($2::text = '' OR lower(correo) LIKE '%' || lower($2) || '%')
+  AND ($2::text = '' OR strpos(lower(correo), lower($2)) > 0)
 `
 
 type ContarUsuariosParams struct {
@@ -157,7 +155,7 @@ const listarUsuarios = `-- name: ListarUsuarios :many
 SELECT id, correo, hash_contrasena, estado, creado_en, actualizado_en, ultimo_acceso
 FROM usuarios
 WHERE ($1::text = '' OR estado = $1)
-  AND ($2::text = '' OR lower(correo) LIKE '%' || lower($2) || '%')
+  AND ($2::text = '' OR strpos(lower(correo), lower($2)) > 0)
 ORDER BY creado_en, correo
 LIMIT $4 OFFSET $3
 `
@@ -169,7 +167,8 @@ type ListarUsuariosParams struct {
 	Limite int32
 }
 
-// estado y correo son opcionales: si vienen vacíos no filtran
+// estado y correo son opcionales, si vienen vacíos no filtran
+// El correo se busca como texto literal: % y _ no son comodines
 func (q *Queries) ListarUsuarios(ctx context.Context, arg ListarUsuariosParams) ([]Usuario, error) {
 	rows, err := q.db.Query(ctx, listarUsuarios,
 		arg.Estado,

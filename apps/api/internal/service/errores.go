@@ -15,6 +15,21 @@ var (
 	ErrSinAdministradores = errors.New("sin administradores activos")
 )
 
+// Errores que el store devuelve cuando la base rechaza un cambio. Ya traen el mensaje para el
+// cliente y su causa es ErrConflicto o ErrValidacion, así que errors.Is sigue funcionando
+var (
+	// ErrCorreoOcupado: otro usuario ya tiene ese correo, sin distinguir mayúsculas
+	ErrCorreoOcupado = nuevoError(ErrConflicto, "Ya existe un usuario con ese correo")
+	// ErrNombreRolOcupado: otro rol ya tiene ese nombre
+	ErrNombreRolOcupado = nuevoError(ErrConflicto, mensajeNombreOcupado)
+	// ErrRolAsignado: se intentó borrar un rol que algún usuario tiene asignado
+	ErrRolAsignado = nuevoError(ErrConflicto, mensajeRolAsignado)
+	// ErrRolInexistente: se intentó asignar un rol que no existe o que se borró a la vez
+	ErrRolInexistente = nuevoError(ErrValidacion, "El rol no existe")
+	// ErrDatoInvalido: la base rechazó un valor (una restricción CHECK o un byte nulo)
+	ErrDatoInvalido = nuevoError(ErrValidacion, "Los datos no son válidos para la base")
+)
+
 // ErrorNegocio es un error con un mensaje apto para mostrar al cliente
 // Su causa es una de las variables de arriba
 type ErrorNegocio struct {

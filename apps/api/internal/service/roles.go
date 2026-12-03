@@ -23,6 +23,7 @@ const (
 	mensajeRolNoExiste   = "El rol no existe"
 	mensajeRolProtegido  = "El rol administrador está protegido: no se modifica ni se elimina"
 	mensajeNombreOcupado = "Ya existe un rol con ese nombre"
+	mensajeRolAsignado   = "El rol está asignado a usuarios: quítalo de ellos antes de eliminarlo"
 )
 
 // Listar devuelve todos los roles
@@ -114,8 +115,10 @@ func (s *Roles) Eliminar(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if asignados > 0 {
-		return nuevoError(ErrConflicto, "El rol está asignado a usuarios: quítalo de ellos antes de eliminarlo")
+		return nuevoError(ErrConflicto, mensajeRolAsignado)
 	}
+	// Si alguien asigna el rol entre la cuenta y el borrado, la base lo rechaza y el store
+	// devuelve ErrRolAsignado
 	return noEncontrado(s.roles.EliminarRol(ctx, id), mensajeRolNoExiste)
 }
 
