@@ -33,9 +33,10 @@ type iniciador interface {
 
 // Comprobación en compilación de que Postgres cumple los puertos
 var (
-	_ service.AlmacenUsuarios = (*Postgres)(nil)
-	_ service.AlmacenRoles    = (*Postgres)(nil)
-	_ service.AlmacenPerfiles = (*Postgres)(nil)
+	_ service.AlmacenUsuarios  = (*Postgres)(nil)
+	_ service.AlmacenRoles     = (*Postgres)(nil)
+	_ service.AlmacenPerfiles  = (*Postgres)(nil)
+	_ service.AlmacenAuditoria = (*Postgres)(nil)
 )
 
 // Nuevo arma el store sobre un pool de conexiones ya creado
@@ -98,9 +99,15 @@ func traducir(err error) error {
 }
 
 // enTransaccion ejecuta fn dentro de una transacción y la confirma solo si fn no falla
+// Al final guarda el evento de auditoría del contexto en la misma transacción, así cada
+// método de escritura que pasa por aquí deja su registro
 func (p *Postgres) enTransaccion(ctx context.Context, fn func(q *repository.Queries) error) error {
 	return pgx.BeginFunc(ctx, p.conexion, func(tx pgx.Tx) error {
-		return fn(p.q.WithTx(tx))
+		q := p.q.WithTx(tx)
+		if err := fn(q); err != nil {
+			return err
+		}
+		return registrarEvento(ctx, q)
 	})
 }
 
@@ -401,19 +408,19 @@ func agregarPermisos(ctx context.Context, q *repository.Queries, rolID uuid.UUID
 
 // EliminarRol borra el rol, si está asignado a algún usuario la base lo rechaza con ErrConflicto
 func (p *Postgres) EliminarRol(ctx context.Context, id uuid.UUID) error {
-	filas, err := p.q.EliminarRol(ctx, id)
+	err := p.enTransaccion(ctx, func(q *repository.Queries) error {
+		filas, err := q.EliminarRol(ctx, id)
+		if err == nil && filas == 0 {
+			return service.ErrNoEncontrado
+		}
+		return err
+	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == codigoReferencia {
 		// Alguien asignó el rol después de que el service contó sus usuarios
 		return service.ErrRolAsignado
 	}
-	if err != nil {
-		return traducir(err)
-	}
-	if filas == 0 {
-		return service.ErrNoEncontrado
-	}
-	return nil
+	return traducir(err)
 }
 
 // --- Perfiles ---
@@ -449,13 +456,15 @@ func (p *Postgres) GuardarPerfil(ctx context.Context, perfil service.Perfil) err
 	if err != nil {
 		return fmt.Errorf("atributos del perfil inválidos: %w", err)
 	}
-	return traducir(p.q.GuardarPerfil(ctx, repository.GuardarPerfilParams{
-		UsuarioID:     perfil.UsuarioID,
-		Nombre:        perfil.Nombre,
-		Apellido:      perfil.Apellido,
-		Telefono:      perfil.Telefono,
-		FotoURL:       perfil.FotoURL,
-		Atributos:     datos,
-		ActualizadoEn: perfil.ActualizadoEn,
+	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
+		return q.GuardarPerfil(ctx, repository.GuardarPerfilParams{
+			UsuarioID:     perfil.UsuarioID,
+			Nombre:        perfil.Nombre,
+			Apellido:      perfil.Apellido,
+			Telefono:      perfil.Telefono,
+			FotoURL:       perfil.FotoURL,
+			Atributos:     datos,
+			ActualizadoEn: perfil.ActualizadoEn,
+		})
 	}))
 }

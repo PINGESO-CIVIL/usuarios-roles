@@ -79,6 +79,9 @@ func (s *Usuarios) Crear(ctx context.Context, n NuevoUsuario) (UsuarioDetalle, e
 		ID: uuid.New(), Correo: normalizarCorreo(n.Correo), HashContrasena: hash,
 		Estado: EstadoActivo, RolIDs: rolIDs, CreadoEn: ahora, ActualizadoEn: ahora,
 	}
+	ctx = ConEvento(ctx, AccionCrear, RecursoUsuario, u.ID, map[string]any{
+		"correo": u.Correo, "estado": u.Estado, "roles": u.RolIDs,
+	})
 	if err := s.usuarios.CrearUsuario(ctx, u); err != nil {
 		return UsuarioDetalle{}, conflictoDeCorreo(err)
 	}
@@ -104,12 +107,18 @@ func (s *Usuarios) Actualizar(ctx context.Context, id uuid.UUID, c CambiosUsuari
 	if err != nil {
 		return UsuarioDetalle{}, noEncontrado(err, mensajeUsuarioNoExiste)
 	}
+	// Solo quedan en la auditoría los campos pedidos, con su valor anterior y el nuevo
+	cambios := map[string]any{}
 	if c.Correo != nil {
-		u.Correo = normalizarCorreo(*c.Correo)
+		nuevo := normalizarCorreo(*c.Correo)
+		cambios["correo"] = map[string]any{"antes": u.Correo, "despues": nuevo}
+		u.Correo = nuevo
 	}
 	if c.Estado != nil {
+		cambios["estado"] = map[string]any{"antes": u.Estado, "despues": *c.Estado}
 		u.Estado = *c.Estado
 	}
+	ctx = ConEvento(ctx, AccionActualizar, RecursoUsuario, u.ID, cambios)
 	if err := s.guardar(ctx, &u); err != nil {
 		return UsuarioDetalle{}, err
 	}
@@ -123,6 +132,7 @@ func (s *Usuarios) Desactivar(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return noEncontrado(err, mensajeUsuarioNoExiste)
 	}
+	ctx = ConEvento(ctx, AccionDesactivar, RecursoUsuario, u.ID, map[string]any{"estado_anterior": u.Estado})
 	u.Estado = EstadoInactivo
 	return s.guardar(ctx, &u)
 }
@@ -146,6 +156,9 @@ func (s *Usuarios) AsignarRoles(ctx context.Context, id uuid.UUID, rolIDs []uuid
 	if err != nil {
 		return nil, err
 	}
+	ctx = ConEvento(ctx, AccionAsignarRoles, RecursoUsuario, u.ID, map[string]any{
+		"antes": u.RolIDs, "despues": ids,
+	})
 	u.RolIDs = ids
 	if err := s.guardar(ctx, &u); err != nil {
 		return nil, err

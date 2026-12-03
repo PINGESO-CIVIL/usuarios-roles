@@ -22,13 +22,16 @@ type Memoria struct {
 	usuarios map[uuid.UUID]service.Usuario
 	roles    map[uuid.UUID]service.Rol
 	perfiles map[uuid.UUID]service.Perfil
+	// auditoria guarda los eventos en el orden en que ocurrieron
+	auditoria []service.RegistroAuditoria
 }
 
 // Comprobación en compilación de que Memoria cumple los puertos
 var (
-	_ service.AlmacenUsuarios = (*Memoria)(nil)
-	_ service.AlmacenRoles    = (*Memoria)(nil)
-	_ service.AlmacenPerfiles = (*Memoria)(nil)
+	_ service.AlmacenUsuarios  = (*Memoria)(nil)
+	_ service.AlmacenRoles     = (*Memoria)(nil)
+	_ service.AlmacenPerfiles  = (*Memoria)(nil)
+	_ service.AlmacenAuditoria = (*Memoria)(nil)
 )
 
 // Nueva crea un almacén vacío
@@ -96,19 +99,20 @@ func (m *Memoria) ListarUsuarios(_ context.Context, f service.FiltroUsuarios) ([
 }
 
 // CrearUsuario rechaza IDs o correos repetidos
-func (m *Memoria) CrearUsuario(_ context.Context, u service.Usuario) error {
+func (m *Memoria) CrearUsuario(ctx context.Context, u service.Usuario) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, existe := m.usuarios[u.ID]; existe || m.correoOcupado(u.Correo, uuid.Nil) {
 		return service.ErrConflicto
 	}
 	m.usuarios[u.ID] = copiarUsuario(u)
+	m.registrar(ctx)
 	return nil
 }
 
 // ActualizarUsuario reemplaza el usuario completo
 // Si el cambio deja al sistema sin administradores activos, lo deshace y devuelve ErrSinAdministradores
-func (m *Memoria) ActualizarUsuario(_ context.Context, u service.Usuario) error {
+func (m *Memoria) ActualizarUsuario(ctx context.Context, u service.Usuario) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	anterior, existe := m.usuarios[u.ID]
@@ -127,6 +131,7 @@ func (m *Memoria) ActualizarUsuario(_ context.Context, u service.Usuario) error 
 		m.usuarios[u.ID] = anterior
 		return service.ErrSinAdministradores
 	}
+	m.registrar(ctx)
 	return nil
 }
 
@@ -237,18 +242,19 @@ func (m *Memoria) BuscarRolPorNombre(_ context.Context, nombre string) (service.
 }
 
 // CrearRol rechaza IDs o nombres repetidos
-func (m *Memoria) CrearRol(_ context.Context, r service.Rol) error {
+func (m *Memoria) CrearRol(ctx context.Context, r service.Rol) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, existe := m.roles[r.ID]; existe || m.nombreOcupado(r.Nombre, uuid.Nil) {
 		return service.ErrConflicto
 	}
 	m.roles[r.ID] = copiarRol(r)
+	m.registrar(ctx)
 	return nil
 }
 
 // ActualizarRol reemplaza el rol completo
-func (m *Memoria) ActualizarRol(_ context.Context, r service.Rol) error {
+func (m *Memoria) ActualizarRol(ctx context.Context, r service.Rol) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, existe := m.roles[r.ID]; !existe {
@@ -258,17 +264,19 @@ func (m *Memoria) ActualizarRol(_ context.Context, r service.Rol) error {
 		return service.ErrConflicto
 	}
 	m.roles[r.ID] = copiarRol(r)
+	m.registrar(ctx)
 	return nil
 }
 
 // EliminarRol borra el rol
-func (m *Memoria) EliminarRol(_ context.Context, id uuid.UUID) error {
+func (m *Memoria) EliminarRol(ctx context.Context, id uuid.UUID) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, existe := m.roles[id]; !existe {
 		return service.ErrNoEncontrado
 	}
 	delete(m.roles, id)
+	m.registrar(ctx)
 	return nil
 }
 
@@ -295,10 +303,11 @@ func (m *Memoria) ObtenerPerfil(_ context.Context, usuarioID uuid.UUID) (service
 }
 
 // GuardarPerfil crea o reemplaza el perfil del usuario
-func (m *Memoria) GuardarPerfil(_ context.Context, p service.Perfil) error {
+func (m *Memoria) GuardarPerfil(ctx context.Context, p service.Perfil) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.perfiles[p.UsuarioID] = copiarPerfil(p)
+	m.registrar(ctx)
 	return nil
 }
 

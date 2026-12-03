@@ -43,6 +43,8 @@ func (s *Perfiles) Guardar(ctx context.Context, p Perfil) (Perfil, error) {
 		p.Atributos = map[string]any{}
 	}
 	p.ActualizadoEn = s.ahora()
+	// El perfil tiene datos personales, así que en la auditoría solo queda que cambió
+	ctx = ConEvento(ctx, AccionGuardar, RecursoPerfil, p.UsuarioID, nil)
 	if err := s.perfiles.GuardarPerfil(ctx, p); err != nil {
 		return Perfil{}, err
 	}

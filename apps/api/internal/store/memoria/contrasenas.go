@@ -11,7 +11,7 @@ import (
 )
 
 // CambiarContrasena cambia solo el hash de la contraseña y la fecha de actualización
-func (m *Memoria) CambiarContrasena(_ context.Context, id uuid.UUID, hash []byte, cuando time.Time) error {
+func (m *Memoria) CambiarContrasena(ctx context.Context, id uuid.UUID, hash []byte, cuando time.Time) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	u, existe := m.usuarios[id]
@@ -21,5 +21,6 @@ func (m *Memoria) CambiarContrasena(_ context.Context, id uuid.UUID, hash []byte
 	u.HashContrasena = slices.Clone(hash)
 	u.ActualizadoEn = cuando
 	m.usuarios[id] = u
+	m.registrar(ctx)
 	return nil
 }

@@ -159,6 +159,7 @@ func (s *Sesiones) CambiarContrasena(ctx context.Context, actual, nueva string) 
 	if err != nil {
 		return fmt.Errorf("no se pudo calcular el hash de la contraseña: %w", err)
 	}
+	ctx = ConEvento(ctx, AccionCambiarContrasena, RecursoUsuario, u.ID, nil)
 	err = s.usuarios.CambiarContrasena(ctx, u.ID, hash, s.ahora())
 	if errors.Is(err, ErrNoEncontrado) {
 		return nuevoError(ErrNoAutenticado, "La sesión no corresponde a un usuario registrado")
