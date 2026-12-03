@@ -20,6 +20,7 @@
     "test:spa": "pnpm --filter web test:spa",
     "test:api": "cd apps/api && go test ./...",
     "test:e2e:api": "cd apps/api && go test -count=1 ./e2e/ -e2e",
+    "test:api:tz": "cd apps/api && TZ=UTC go test -count=1 ./... && TZ=Pacific/Auckland go test -count=1 ./...",
     "test:api:cobertura": "rm -rf .cobertura-unitarias && mkdir .cobertura-unitarias && cd apps/api && go test -count=1 -cover -coverpkg=./... ./... -args -test.gocoverdir=\"$PWD/../../.cobertura-unitarias\"",
     "test:e2e:api:cobertura": "cd apps/api && go test -count=1 ./e2e/ -e2e -cobertura=../../.cobertura-e2e",
     "cobertura:api": "cd apps/api && go tool covdata textfmt -i=../../.cobertura-unitarias,../../.cobertura-e2e -o=../../coverage.out && go tool cover -func=../../coverage.out | tail -1"
