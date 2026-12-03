@@ -47,6 +47,14 @@ type AlmacenRoles interface {
 	EliminarRol(ctx context.Context, id uuid.UUID) error
 }
 
+// AlmacenAuditoria lee los cambios registrados
+// Los stores guardan cada cambio con el evento del contexto (EventoDe) dentro de la misma
+// transacción del método de escritura
+type AlmacenAuditoria interface {
+	// ListarAuditoria devuelve los registros de un recurso, del más antiguo al más nuevo
+	ListarAuditoria(ctx context.Context, recurso string, recursoID uuid.UUID) ([]RegistroAuditoria, error)
+}
+
 // AlmacenPerfiles guarda un perfil por usuario
 type AlmacenPerfiles interface {
 	ObtenerPerfil(ctx context.Context, usuarioID uuid.UUID) (Perfil, error)

@@ -56,6 +56,7 @@ func (s *Roles) Crear(ctx context.Context, n NuevoRol) (Rol, error) {
 		ID: uuid.New(), Nombre: n.Nombre, Descripcion: n.Descripcion, Permisos: permisos,
 		CreadoEn: ahora, ActualizadoEn: ahora,
 	}
+	ctx = ConEvento(ctx, AccionCrear, RecursoRol, r.ID, map[string]any{"nombre": r.Nombre, "permisos": r.Permisos})
 	if err := s.roles.CrearRol(ctx, r); err != nil {
 		if errors.Is(err, ErrConflicto) {
 			return Rol{}, nuevoError(ErrConflicto, mensajeNombreOcupado)
@@ -84,7 +85,9 @@ func (s *Roles) Actualizar(ctx context.Context, id uuid.UUID, c CambiosRol) (Rol
 	if r.Nombre == RolAdministrador {
 		return Rol{}, nuevoError(ErrConflicto, mensajeRolProtegido)
 	}
+	cambios := map[string]any{}
 	if c.Descripcion != nil {
+		cambios["descripcion"] = map[string]any{"antes": r.Descripcion, "despues": *c.Descripcion}
 		r.Descripcion = *c.Descripcion
 	}
 	if c.Permisos != nil {
@@ -92,9 +95,11 @@ func (s *Roles) Actualizar(ctx context.Context, id uuid.UUID, c CambiosRol) (Rol
 		if err != nil {
 			return Rol{}, err
 		}
+		cambios["permisos"] = map[string]any{"antes": r.Permisos, "despues": permisos}
 		r.Permisos = permisos
 	}
 	r.ActualizadoEn = s.ahora()
+	ctx = ConEvento(ctx, AccionActualizar, RecursoRol, r.ID, cambios)
 	if err := s.roles.ActualizarRol(ctx, r); err != nil {
 		return Rol{}, noEncontrado(err, mensajeRolNoExiste)
 	}
@@ -119,6 +124,7 @@ func (s *Roles) Eliminar(ctx context.Context, id uuid.UUID) error {
 	}
 	// Si alguien asigna el rol entre la cuenta y el borrado, la base lo rechaza y el store
 	// devuelve ErrRolAsignado
+	ctx = ConEvento(ctx, AccionEliminar, RecursoRol, id, map[string]any{"nombre": r.Nombre, "permisos": r.Permisos})
 	return noEncontrado(s.roles.EliminarRol(ctx, id), mensajeRolNoExiste)
 }
 
