@@ -197,7 +197,7 @@ func TestRenovarYCambiarContrasena(t *testing.T) {
 
 func TestTokenDeUsuarioInexistenteNoSirveEnSesionActual(t *testing.T) {
 	s := nuevoServidorPrueba(t)
-	token, _, _ := s.emisor.Emitir("dddddddd-dddd-4ddd-8ddd-dddddddddddd", nil, nil)
+	token, _, _ := s.emisor.Emitir("99999999-9999-4999-8999-999999999999", nil, nil)
 	s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/sesiones/actual", token: token}).
 		esperar(http.StatusUnauthorized)
 }

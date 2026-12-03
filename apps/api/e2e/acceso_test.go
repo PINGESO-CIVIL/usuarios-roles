@@ -93,6 +93,10 @@ func TestRechazosDeAcceso(t *testing.T) {
 	sinUsuario := nuevoCliente()
 	sinUsuario.bearer = firmar(t, llaveFirma, kid, con(map[string]any{"sub": idInexistente}))
 	rep.paso("sesión actual de un usuario que no existe", sinUsuario.llamar(t, http.MethodGet, "/api/sesiones/actual", nil))
+	rep.paso("login de bloqueado@dev.local, la cuenta bloqueada del seed", nuevoCliente().llamar(t, http.MethodPost, "/api/sesiones",
+		map[string]string{"correo": "bloqueado@dev.local", "contrasena": "bloqueado-dev-local"}))
+	rep.paso("login de bloqueado@dev.local con una contraseña incorrecta", nuevoCliente().llamar(t, http.MethodPost, "/api/sesiones",
+		map[string]string{"correo": "bloqueado@dev.local", "contrasena": "otra-cosa"}))
 
 	rep.seccion("Autorización")
 	operador := sesionDe(t, correoOperador, contrasenaOperador)

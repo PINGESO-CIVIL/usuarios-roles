@@ -87,15 +87,15 @@ func TestListarFiltraYPagina(t *testing.T) {
 	m := conSeed(t)
 	ctx := context.Background()
 
-	pagina, total, err := m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 2})
-	if err != nil || total != 3 || len(pagina) != 2 {
+	pagina, total, err := m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 3})
+	if err != nil || total != 4 || len(pagina) != 3 {
 		t.Fatalf("página 1 inesperada: %d de %d, %v", len(pagina), total, err)
 	}
-	pagina, _, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 2, Limite: 2})
+	pagina, _, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 2, Limite: 3})
 	if len(pagina) != 1 {
 		t.Fatalf("la página 2 debe tener 1 usuario, tiene %d", len(pagina))
 	}
-	pagina, _, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 9, Limite: 2})
+	pagina, _, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 9, Limite: 3})
 	if len(pagina) != 0 {
 		t.Fatal("una página fuera de rango debe venir vacía")
 	}
@@ -104,8 +104,8 @@ func TestListarFiltraYPagina(t *testing.T) {
 		t.Fatalf("filtro por correo inesperado: %+v", pagina)
 	}
 	pagina, total, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 10, Estado: service.EstadoBloqueado})
-	if total != 0 || len(pagina) != 0 {
-		t.Fatal("no hay usuarios bloqueados en el seed")
+	if total != 1 || pagina[0].ID != IDUsuarioBloqueado {
+		t.Fatalf("el seed tiene un solo usuario bloqueado: %+v", pagina)
 	}
 }
 

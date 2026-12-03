@@ -140,7 +140,39 @@ func preparar() (*entornoE2E, error) {
 	if err != nil {
 		return e, err
 	}
+	if err := e.sembrar(binario, urlBase, llave); err != nil {
+		return e, err
+	}
 	return e, e.levantar(binario, urlBase, llave)
+}
+
+// sembrar corre el subcomando seed del binario, como el servicio seed del perfil dev de
+// Docker Compose. Después la API vuelve a cargar el seed al arrancar: así el e2e también
+// comprueba que cargarlo dos veces no falla ni duplica nada
+func (e *entornoE2E) sembrar(binario, urlBase, llave string) error {
+	seed := exec.Command(binario, "seed")
+	seed.Env = e.entornoAPI("0", urlBase, llave)
+	salida, err := seed.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("el subcomando seed falló (%v):\n%s", err, salida)
+	}
+	return nil
+}
+
+// entornoAPI son las variables con que corre el binario en el e2e
+func (e *entornoE2E) entornoAPI(puerto, urlBase, llave string) []string {
+	return append(os.Environ(),
+		"API_PORT="+puerto,
+		"API_ENV=test",
+		"DATABASE_URL="+urlBase,
+		"FRONTEND_URL=http://localhost:5160",
+		"TZ=America/Santiago",
+		"JWT_EMISOR=pingeso-identidad",
+		"JWT_AUDIENCIA=pingeso",
+		"JWT_TTL=15m",
+		"JWT_LLAVE_PRIVADA_ARCHIVO="+llave,
+		"GOCOVERDIR="+e.dirCobertura,
+	)
 }
 
 // crearBase borra y vuelve a crear la base del e2e y devuelve su URL
@@ -230,18 +262,7 @@ func (e *entornoE2E) levantar(binario, urlBase, llave string) error {
 	e.api = exec.Command(binario)
 	e.api.Stdout = e.log
 	e.api.Stderr = e.log
-	e.api.Env = append(os.Environ(),
-		"API_PORT="+puerto,
-		"API_ENV=test",
-		"DATABASE_URL="+urlBase,
-		"FRONTEND_URL=http://localhost:5160",
-		"TZ=America/Santiago",
-		"JWT_EMISOR=pingeso-identidad",
-		"JWT_AUDIENCIA=pingeso",
-		"JWT_TTL=15m",
-		"JWT_LLAVE_PRIVADA_ARCHIVO="+llave,
-		"GOCOVERDIR="+e.dirCobertura,
-	)
+	e.api.Env = e.entornoAPI(puerto, urlBase, llave)
 	if err := e.api.Start(); err != nil {
 		return fmt.Errorf("no se pudo arrancar la API: %w", err)
 	}

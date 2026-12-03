@@ -52,6 +52,9 @@ func ejecutar(ctx context.Context, args []string, salida io.Writer) error {
 		}
 		return imprimirContrato(salida)
 	}
+	if len(args) > 0 && args[0] == "seed" {
+		return ejecutarSeed(ctx, salida)
+	}
 	return levantarServidor(ctx)
 }
 

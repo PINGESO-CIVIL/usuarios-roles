@@ -19,6 +19,10 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
+Con eso ya están las cuentas de prueba: la API las carga al arrancar. Si además quieres el
+servidor de correo de prueba (Mailpit, bandeja en `http://127.0.0.1:8025`), usa el perfil `dev`:
+`docker compose --profile dev up -d --build`.
+
 | Qué                       | Dirección                        |
 | ------------------------- | -------------------------------- |
 | API                       | `http://localhost:5161`          |
@@ -56,11 +60,15 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secretos/jwt.
 
 Solo existen con `API_ENV=dev` o `test`.
 
-| Correo               | Contraseña           | Rol             | ID del usuario                         |
-| -------------------- | -------------------- | --------------- | -------------------------------------- |
-| `admin@dev.local`    | `admin-dev-local`    | `administrador` | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa` |
-| `operador@dev.local` | `operador-dev-local` | `operador`      | `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb` |
-| `usuario@dev.local`  | `usuario-dev-local`  | `usuario`       | `cccccccc-cccc-4ccc-8ccc-cccccccccccc` |
+| Correo                | Contraseña            | Rol                       | ID del usuario                         |
+| --------------------- | --------------------- | ------------------------- | -------------------------------------- |
+| `admin@dev.local`     | `admin-dev-local`     | `administrador`           | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa` |
+| `operador@dev.local`  | `operador-dev-local`  | `operador`                | `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb` |
+| `usuario@dev.local`   | `usuario-dev-local`   | `usuario`                 | `cccccccc-cccc-4ccc-8ccc-cccccccccccc` |
+| `bloqueado@dev.local` | `bloqueado-dev-local` | Ninguno, cuenta bloqueada | `dddddddd-dddd-4ddd-8ddd-dddddddddddd` |
+
+`bloqueado@dev.local` sirve para probar el rechazo de una cuenta bloqueada: su login responde
+403 "La cuenta no está activa" (con una contraseña incorrecta, el 401 genérico de siempre).
 
 | Rol             | ID                                     | Permisos                                                       |
 | --------------- | -------------------------------------- | -------------------------------------------------------------- |

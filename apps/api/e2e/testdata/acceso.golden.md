@@ -19,6 +19,8 @@ Los tokens se fabrican en la prueba con la misma llave de la API, salvo donde se
 - firmado con HS256: 401
 - con un sub que no es UUID: 401
 - sesión actual de un usuario que no existe: 401
+- login de bloqueado@dev.local, la cuenta bloqueada del seed: 403
+- login de bloqueado@dev.local con una contraseña incorrecta: 401
 
 ## Autorización
 

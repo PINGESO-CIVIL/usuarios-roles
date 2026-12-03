@@ -27,12 +27,12 @@ services:
     restart: "no"
 
   backend:
-    build:
+    build: &build-api
       context: .
       dockerfile: apps/api/Dockerfile
       args:
         VERSION: dev
-    environment:
+    environment: &entorno-api
       API_PORT: ${API_PORT:?falta API_PORT en .env}
       API_ENV: ${API_ENV:?falta API_ENV en .env}
       DATABASE_URL: ${DATABASE_URL:?falta DATABASE_URL en .env}
@@ -48,6 +48,10 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      # Solo con el perfil dev: sin él, la API carga el seed sola al arrancar (API_ENV=dev o test)
+      seed:
+        condition: service_completed_successfully
+        required: false
 
   frontend:
     build:
@@ -69,6 +73,28 @@ services:
     depends_on:
       backend:
         condition: service_started
+
+  # --- Perfil dev: docker compose --profile dev up -d --build ---
+
+  # Carga los roles y las cuentas de prueba que falten (subcomando seed del binario de la API)
+  # y termina. Es idempotente: no duplica nada aunque la API ya haya cargado el seed
+  seed:
+    profiles: [dev]
+    build: *build-api
+    command: ["seed"]
+    environment: *entorno-api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  # Servidor SMTP de prueba con su bandeja web en http://127.0.0.1:8025
+  # Digest del índice multi-arquitectura de v1.31.3 (docs/decisiones.md)
+  mailpit:
+    profiles: [dev]
+    image: axllent/mailpit:v1.31.3@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d
+    ports:
+      - "127.0.0.1:8025:8025"
 
 volumes:
   datos_postgres:
