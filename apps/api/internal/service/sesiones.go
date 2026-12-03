@@ -19,6 +19,7 @@ type Sesiones struct {
 	roles        AlmacenRoles
 	emisor       *tokens.Emisor
 	ahora        Reloj
+	costoHash    int
 	hashFicticio []byte
 }
 
@@ -43,13 +44,18 @@ func NuevoSesiones(usuarios AlmacenUsuarios, roles AlmacenRoles, emisor *tokens.
 	if err != nil {
 		return nil, fmt.Errorf("no se pudo preparar el hash ficticio: %w", err)
 	}
-	return &Sesiones{usuarios: usuarios, roles: roles, emisor: emisor, ahora: ahora, hashFicticio: ficticio}, nil
+	return &Sesiones{usuarios: usuarios, roles: roles, emisor: emisor, ahora: ahora, costoHash: costoHash, hashFicticio: ficticio}, nil
 }
 
 // Iniciar valida las credenciales y emite un token, un correo inexistente y una
 // contraseña incorrecta dan el mismo error
 func (s *Sesiones) Iniciar(ctx context.Context, correo, contrasena string) (SesionIniciada, error) {
 	credencialesInvalidas := nuevoError(ErrCredenciales, "Correo o contraseña incorrectos")
+	// bcrypt ignora lo que pasa de 72 bytes: sin este rechazo, una contraseña de 72 bytes
+	// seguida de cualquier cosa entraría. Va antes de buscar el correo para no revelar si existe
+	if len(contrasena) > largoMaximoContrasena {
+		return SesionIniciada{}, credencialesInvalidas
+	}
 
 	u, err := s.usuarios.BuscarUsuarioPorCorreo(ctx, normalizarCorreo(correo))
 	if errors.Is(err, ErrNoEncontrado) {
@@ -122,24 +128,63 @@ func (s *Sesiones) Actual(ctx context.Context) (UsuarioActual, error) {
 	return UsuarioActual{UsuarioDetalle: d, Permisos: sesion.Permisos, ExpiraEn: sesion.ExpiraEn}, nil
 }
 
-// Renovar emite un token nuevo con los mismos roles y permisos
+// Renovar relee de la base el estado, los roles y los permisos del usuario de la sesión
+// y emite un token nuevo. Si la cuenta ya no existe o no está activa, la sesión no se renueva
 func (s *Sesiones) Renovar(ctx context.Context) (TokenEmitido, error) {
-	sesion, err := sesionObligatoria(ctx)
+	u, err := s.usuarioActivoDeLaSesion(ctx)
 	if err != nil {
 		return TokenEmitido{}, err
 	}
-	return s.emitir(sesion.UsuarioID, sesion.Roles, sesion.Permisos)
+	_, roles, err := detalle(ctx, s.roles, u)
+	if err != nil {
+		return TokenEmitido{}, err
+	}
+	return s.emitir(u.ID, nombres(roles), permisosEfectivos(roles))
 }
 
-// CambiarContrasena valida que venga la contraseña actual y el formato de la nueva
+// CambiarContrasena verifica la contraseña actual, valida la nueva y guarda su hash
+// Desde ese momento la contraseña anterior deja de servir para iniciar sesión
 func (s *Sesiones) CambiarContrasena(ctx context.Context, actual, nueva string) error {
-	if _, err := sesionObligatoria(ctx); err != nil {
+	u, err := s.usuarioActivoDeLaSesion(ctx)
+	if err != nil {
 		return err
 	}
-	if actual == "" {
-		return nuevoError(ErrValidacion, "Falta la contraseña actual")
+	if len(actual) > largoMaximoContrasena || bcrypt.CompareHashAndPassword(u.HashContrasena, []byte(actual)) != nil {
+		return nuevoError(ErrValidacion, "La contraseña actual no es correcta")
 	}
-	return validarContrasenaNueva(nueva)
+	if err := validarContrasenaNueva(nueva); err != nil {
+		return err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(nueva), s.costoHash)
+	if err != nil {
+		return fmt.Errorf("no se pudo calcular el hash de la contraseña: %w", err)
+	}
+	err = s.usuarios.CambiarContrasena(ctx, u.ID, hash, s.ahora())
+	if errors.Is(err, ErrNoEncontrado) {
+		return nuevoError(ErrNoAutenticado, "La sesión no corresponde a un usuario registrado")
+	}
+	return err
+}
+
+// usuarioActivoDeLaSesion lee de la base el usuario de la sesión. Un token vigente no basta:
+// si la cuenta se borró, se bloqueó o se desactivó después de emitirlo, la sesión no sirve
+// para renovarse ni para cambiar la contraseña
+func (s *Sesiones) usuarioActivoDeLaSesion(ctx context.Context) (Usuario, error) {
+	sesion, err := sesionObligatoria(ctx)
+	if err != nil {
+		return Usuario{}, err
+	}
+	u, err := s.usuarios.ObtenerUsuario(ctx, sesion.UsuarioID)
+	if errors.Is(err, ErrNoEncontrado) {
+		return Usuario{}, nuevoError(ErrNoAutenticado, "La sesión no corresponde a un usuario registrado")
+	}
+	if err != nil {
+		return Usuario{}, err
+	}
+	if u.Estado != EstadoActivo {
+		return Usuario{}, nuevoError(ErrNoAutenticado, "La cuenta no está activa, hay que volver a iniciar sesión")
+	}
+	return u, nil
 }
 
 // JWKS devuelve las llaves públicas para validar los tokens

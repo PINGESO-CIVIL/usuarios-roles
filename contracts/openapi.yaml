@@ -1377,7 +1377,7 @@ paths:
       x-permiso: autenticado
   /api/sesiones/actual/contrasena:
     put:
-      description: "Simulado en el Hito 1: valida el formato y no cambia la contraseña."
+      description: Verifica la contraseña actual (422 si no coincide), valida la nueva (de 8 a 72 bytes) y la guarda. Desde ese momento la anterior deja de servir. Si la cuenta ya no está activa responde 401.
       operationId: cambiarContrasena
       requestBody:
         content:
@@ -1409,13 +1409,13 @@ paths:
       security:
         - cookieSesion: []
         - bearer: []
-      summary: Cambia la contraseña del usuario de la sesión (simulado)
+      summary: Cambia la contraseña del usuario de la sesión
       tags:
         - Sesiones
       x-permiso: autenticado
   /api/sesiones/actual/renovacion:
     post:
-      description: "Simulado en el Hito 1: emite un token nuevo con los mismos roles y permisos."
+      description: Vuelve a leer el estado, los roles y los permisos del usuario y emite un token nuevo con ellos. Si la cuenta ya no existe o no está activa responde 401, sin cookie nueva.
       operationId: renovarSesion
       responses:
         "200":
@@ -1444,7 +1444,7 @@ paths:
       security:
         - cookieSesion: []
         - bearer: []
-      summary: Renueva el token de la sesión (simulado)
+      summary: Renueva el token de la sesión
       tags:
         - Sesiones
       x-permiso: autenticado

@@ -1,0 +1,26 @@
+package postgres
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/repository"
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
+)
+
+// CambiarContrasena cambia solo el hash de la contraseña y la fecha de actualización,
+// así no pisa un bloqueo u otro cambio del usuario que ocurra al mismo tiempo
+func (p *Postgres) CambiarContrasena(ctx context.Context, id uuid.UUID, hash []byte, cuando time.Time) error {
+	filas, err := p.q.CambiarContrasena(ctx, repository.CambiarContrasenaParams{
+		ID: id, HashContrasena: string(hash), ActualizadoEn: cuando,
+	})
+	if err != nil {
+		return traducir(err)
+	}
+	if filas == 0 {
+		return service.ErrNoEncontrado
+	}
+	return nil
+}

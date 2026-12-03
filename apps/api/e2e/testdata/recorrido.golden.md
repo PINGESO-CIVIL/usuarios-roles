@@ -92,13 +92,13 @@ Cada operación del contrato con sus respuestas esperadas, incluidos los rechazo
 - la renovación fija la cookie de sesión: true
 - la sesión renovada sirve: 200
 - cambiar la contraseña con una nueva de 7 caracteres: 422
-- cambiar la contraseña con una actual incorrecta: 204
+- cambiar la contraseña con una actual incorrecta: 422
 - cambiar la contraseña: 204
-- login con la contraseña nueva: 401
-- login con la contraseña anterior: 200
+- login con la contraseña nueva: 200
+- login con la contraseña anterior: 401
 - renovar sin sesión: 401
 - bloquear a roberto con su sesión abierta: 200
-- roberto renueva su sesión: 200
+- roberto renueva su sesión: 401
 
 ## Salud y JWKS
 
