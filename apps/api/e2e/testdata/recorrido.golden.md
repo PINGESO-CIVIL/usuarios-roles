@@ -18,6 +18,9 @@ Cada operación del contrato con sus respuestas esperadas, incluidos los rechazo
 - página, límite, total y páginas: [2 1 2 2]
 - listar con un estado desconocido: 422
 - listar con un límite sobre 100: 422
+- listar filtrando por % (texto literal, no comodín): 200
+- total: 0
+- listar filtrando por un byte nulo: 422
 - ver a ana: 200
 - ver un usuario que no existe: 404
 - ver con un id que no es UUID: 422
@@ -45,6 +48,7 @@ Cada operación del contrato con sus respuestas esperadas, incluidos los rechazo
 - crear auditor_recorrido otra vez: 409
 - crear con un nombre en mayúsculas: 422
 - crear con un permiso sin formato: 422
+- crear con un byte nulo en la descripción: 422
 - ver auditor_recorrido: 200
 - ver un rol que no existe: 404
 - cambiar la descripción y los permisos: 200
@@ -77,6 +81,8 @@ Cada operación del contrato con sus respuestas esperadas, incluidos los rechazo
 - nombre, apellido y atributos: Ana · Pérez · [estatura_cm]
 - guardar con un teléfono inválido: 422
 - guardar sin apellido: 422
+- guardar con un byte nulo en el nombre: 422
+- guardar con un carácter nulo en los atributos: 422
 - guardar el perfil de un usuario que no existe: 404
 - ver el perfil de un usuario que no existe: 404
 - usuario@dev.local ve su propio perfil: 200

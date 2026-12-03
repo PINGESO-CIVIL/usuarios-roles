@@ -140,7 +140,7 @@ func levantarServidor(ctx context.Context) error {
 // servicio arranca igual: /readyz muestra si la base está disponible
 func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *tokens.Emisor, logger *slog.Logger, almacen memoria.DestinoSeed) (api.Dependencias, error) {
 	if !cfg.EsProduccion() {
-		if err := memoria.CargarSeed(ctx, almacen, bcrypt.DefaultCost); err != nil {
+		if err := cargarSeed(ctx, almacen, bcrypt.DefaultCost); err != nil {
 			logger.Warn("no se pudieron cargar los datos de prueba", "error", err)
 		}
 	}

@@ -158,17 +158,21 @@ func TestUsuarios(t *testing.T) {
 		}
 	})
 
-	t.Run("actualizar reemplaza datos y roles", func(t *testing.T) {
+	t.Run("actualizar reemplaza datos y roles, sin tocar contraseña ni último acceso", func(t *testing.T) {
 		despues := beto
 		despues.Correo = "roberto@ejemplo.cl"
 		despues.Estado = service.EstadoInactivo
 		despues.RolIDs = []uuid.UUID{rol.ID}
 		despues.UltimoAcceso = &ahora
+		despues.HashContrasena = []byte("otro-hash")
 		sinError(t, s.ActualizarUsuario(ctx, despues))
 		u, err := s.ObtenerUsuario(ctx, beto.ID)
 		sinError(t, err)
-		if u.Correo != "roberto@ejemplo.cl" || u.Estado != service.EstadoInactivo || len(u.RolIDs) != 1 || u.UltimoAcceso == nil {
+		if u.Correo != "roberto@ejemplo.cl" || u.Estado != service.EstadoInactivo || len(u.RolIDs) != 1 {
 			t.Fatalf("actualización incompleta: %+v", u)
+		}
+		if u.UltimoAcceso != nil || string(u.HashContrasena) != string(beto.HashContrasena) {
+			t.Fatalf("la contraseña y el último acceso no debían cambiar: %+v", u)
 		}
 
 		despues.RolIDs = nil

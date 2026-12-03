@@ -20,8 +20,15 @@ import (
 
 // Postgres guarda usuarios, roles y perfiles en la base del servicio
 type Postgres struct {
-	pool *pgxpool.Pool
-	q    *repository.Queries
+	// conexion es el pool o, dentro de EnTransaccion, la transacción en curso: las
+	// transacciones de cada método pasan a ser savepoints de la de afuera
+	conexion iniciador
+	q        *repository.Queries
+}
+
+// iniciador abre una transacción, lo cumplen *pgxpool.Pool y pgx.Tx
+type iniciador interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
 // Comprobación en compilación de que Postgres cumple los puertos
@@ -33,13 +40,27 @@ var (
 
 // Nuevo arma el store sobre un pool de conexiones ya creado
 func Nuevo(pool *pgxpool.Pool) *Postgres {
-	return &Postgres{pool: pool, q: repository.New(pool)}
+	return &Postgres{conexion: pool, q: repository.New(pool)}
+}
+
+// EnTransaccion ejecuta fn con un store cuyas operaciones van todas en una misma
+// transacción: si fn falla, no queda nada de lo que hizo. Lo usa el seed
+func (p *Postgres) EnTransaccion(ctx context.Context, fn func(tx *Postgres) error) error {
+	return pgx.BeginFunc(ctx, p.conexion, func(tx pgx.Tx) error {
+		return fn(&Postgres{conexion: tx, q: p.q.WithTx(tx)})
+	})
 }
 
 // Códigos de error de PostgreSQL que se traducen a errores del service
 const (
-	codigoUnico      = "23505" // unique_violation
-	codigoReferencia = "23503" // foreign_key_violation
+	codigoUnico          = "23505" // unique_violation
+	codigoReferencia     = "23503" // foreign_key_violation
+	codigoCheck          = "23514" // check_violation
+	codigoByteInvalido   = "22021" // character_not_in_repertoire, por ejemplo un byte nulo en text
+	codigoNoTraducible   = "22P05" // untranslatable_character, por ejemplo el carácter nulo en jsonb
+	constraintCorreo     = "usuarios_correo_unico"
+	constraintNombreRol  = "roles_nombre_key"
+	constraintRolUsuario = "usuario_roles_rol_id_fkey"
 )
 
 // traducir convierte los errores de la base en los errores que entiende el service
@@ -51,17 +72,34 @@ func traducir(err error) error {
 		return service.ErrNoEncontrado
 	}
 	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
-		if pgErr.Code == codigoUnico || pgErr.Code == codigoReferencia {
-			return service.ErrConflicto
+	if !errors.As(err, &pgErr) {
+		return err
+	}
+	switch pgErr.Code {
+	case codigoUnico:
+		switch pgErr.ConstraintName {
+		case constraintCorreo:
+			return service.ErrCorreoOcupado
+		case constraintNombreRol:
+			return service.ErrNombreRolOcupado
 		}
+		return service.ErrConflicto
+	case codigoReferencia:
+		// Al insertar en usuario_roles, la FK falla porque el rol no existe (o se borró a la
+		// vez). El caso contrario, borrar un rol asignado, lo distingue EliminarRol
+		if pgErr.ConstraintName == constraintRolUsuario {
+			return service.ErrRolInexistente
+		}
+		return service.ErrConflicto
+	case codigoCheck, codigoByteInvalido, codigoNoTraducible:
+		return service.ErrDatoInvalido
 	}
 	return err
 }
 
 // enTransaccion ejecuta fn dentro de una transacción y la confirma solo si fn no falla
 func (p *Postgres) enTransaccion(ctx context.Context, fn func(q *repository.Queries) error) error {
-	return pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, p.conexion, func(tx pgx.Tx) error {
 		return fn(p.q.WithTx(tx))
 	})
 }
@@ -112,7 +150,7 @@ func (p *Postgres) BuscarUsuarioPorCorreo(ctx context.Context, correo string) (s
 func (p *Postgres) ListarUsuarios(ctx context.Context, f service.FiltroUsuarios) ([]service.Usuario, int, error) {
 	total, err := p.q.ContarUsuarios(ctx, repository.ContarUsuariosParams{Estado: string(f.Estado), Correo: f.Correo})
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, traducir(err)
 	}
 	filas, err := p.q.ListarUsuarios(ctx, repository.ListarUsuariosParams{
 		Estado: string(f.Estado),
@@ -122,7 +160,7 @@ func (p *Postgres) ListarUsuarios(ctx context.Context, f service.FiltroUsuarios)
 		Desde:  int32(max(f.Pagina-1, 0) * f.Limite),
 	})
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, traducir(err)
 	}
 	ids := make([]uuid.UUID, len(filas))
 	for i, u := range filas {
@@ -185,12 +223,10 @@ func (p *Postgres) ActualizarUsuario(ctx context.Context, u service.Usuario) err
 		}
 
 		filas, err := q.ActualizarUsuario(ctx, repository.ActualizarUsuarioParams{
-			ID:             u.ID,
-			Correo:         u.Correo,
-			HashContrasena: string(u.HashContrasena),
-			Estado:         string(u.Estado),
-			UltimoAcceso:   u.UltimoAcceso,
-			ActualizadoEn:  u.ActualizadoEn,
+			ID:            u.ID,
+			Correo:        u.Correo,
+			Estado:        string(u.Estado),
+			ActualizadoEn: u.ActualizadoEn,
 		})
 		if err != nil {
 			return err
@@ -366,6 +402,11 @@ func agregarPermisos(ctx context.Context, q *repository.Queries, rolID uuid.UUID
 // EliminarRol borra el rol, si está asignado a algún usuario la base lo rechaza con ErrConflicto
 func (p *Postgres) EliminarRol(ctx context.Context, id uuid.UUID) error {
 	filas, err := p.q.EliminarRol(ctx, id)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == codigoReferencia {
+		// Alguien asignó el rol después de que el service contó sus usuarios
+		return service.ErrRolAsignado
+	}
 	if err != nil {
 		return traducir(err)
 	}
