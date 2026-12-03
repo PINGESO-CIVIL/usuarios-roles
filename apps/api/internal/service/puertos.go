@@ -27,6 +27,8 @@ type AlmacenUsuarios interface {
 	ActualizarUsuario(ctx context.Context, u Usuario) error
 	// RegistrarAcceso cambia solo el último acceso del usuario
 	RegistrarAcceso(ctx context.Context, id uuid.UUID, cuando time.Time) error
+	// CambiarContrasena cambia solo el hash de la contraseña y la fecha de actualización
+	CambiarContrasena(ctx context.Context, id uuid.UUID, hash []byte, cuando time.Time) error
 	ContarUsuariosConRol(ctx context.Context, rolID uuid.UUID) (int, error)
 	ContarUsuariosActivosConRol(ctx context.Context, rolID uuid.UUID) (int, error)
 }

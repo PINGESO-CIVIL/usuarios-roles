@@ -127,8 +127,8 @@ func registrarSesiones(api huma.API, s ServicioSesiones) {
 		OperationID: "renovarSesion",
 		Method:      http.MethodPost,
 		Path:        "/api/sesiones/actual/renovacion",
-		Summary:     "Renueva el token de la sesión (simulado)",
-		Description: "Simulado en el Hito 1: emite un token nuevo con los mismos roles y permisos.",
+		Summary:     "Renueva el token de la sesión",
+		Description: "Vuelve a leer el estado, los roles y los permisos del usuario y emite un token nuevo con ellos. Si la cuenta ya no existe o no está activa responde 401, sin cookie nueva.",
 		Tags:        []string{etiquetaSesiones},
 	}), func(ctx context.Context, _ *struct{}) (*salidaRenovacion, error) {
 		renovado, err := s.Renovar(ctx)
@@ -144,8 +144,8 @@ func registrarSesiones(api huma.API, s ServicioSesiones) {
 		OperationID:   "cambiarContrasena",
 		Method:        http.MethodPut,
 		Path:          "/api/sesiones/actual/contrasena",
-		Summary:       "Cambia la contraseña del usuario de la sesión (simulado)",
-		Description:   "Simulado en el Hito 1: valida el formato y no cambia la contraseña.",
+		Summary:       "Cambia la contraseña del usuario de la sesión",
+		Description:   "Verifica la contraseña actual (422 si no coincide), valida la nueva (de 8 a 72 bytes) y la guarda. Desde ese momento la anterior deja de servir. Si la cuenta ya no está activa responde 401.",
 		Tags:          []string{etiquetaSesiones},
 		DefaultStatus: http.StatusNoContent,
 	}), func(ctx context.Context, in *entradaCambioContrasena) (*struct{}, error) {

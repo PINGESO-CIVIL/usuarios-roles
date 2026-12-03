@@ -232,19 +232,25 @@ En tu middleware, lee primero `Authorization: Bearer <token>` y, si no viene, la
 
 Todos los errores vienen en formato `application/problem+json` (RFC 9457):
 
-| Estado | Cuándo                                                                                                    |
-| ------ | --------------------------------------------------------------------------------------------------------- |
-| 401    | Sin token, con un token inválido o vencido, o con credenciales incorrectas en el login                    |
-| 403    | El token es válido pero no tiene el permiso del endpoint, o la cuenta del login está bloqueada o inactiva |
-| 404    | El recurso no existe, o se llama a `/api/dev/tokens` fuera de `dev`                                       |
-| 409    | Correo o nombre de rol repetido, se intenta borrar un rol asignado o quitar al último administrador       |
-| 422    | El body o los parámetros no cumplen el contrato                                                           |
+| Estado | Cuándo                                                                                                                                                          |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401    | Sin token, con un token inválido o vencido, con credenciales incorrectas en el login, o al renovar o cambiar la contraseña con una cuenta que ya no está activa |
+| 403    | El token es válido pero no tiene el permiso del endpoint, o la cuenta del login está bloqueada o inactiva                                                       |
+| 404    | El recurso no existe, o se llama a `/api/dev/tokens` fuera de `dev`                                                                                             |
+| 409    | Correo o nombre de rol repetido, se intenta borrar un rol asignado o quitar al último administrador                                                             |
+| 422    | El body o los parámetros no cumplen el contrato, o la contraseña actual no coincide al cambiarla                                                                |
 
-## 7. Qué falta para el Hito 2
+## 7. Renovación y cambio de contraseña
 
-- `POST /api/sesiones/actual/renovacion` vuelve a emitir el token con los mismos roles y
-  permisos, sin revisar si cambiaron.
-- `PUT /api/sesiones/actual/contrasena` revisa el formato, pero todavía no cambia la
-  contraseña.
-- Si se quita un rol o se bloquea a un usuario, sus tokens ya emitidos siguen sirviendo hasta
-  que vencen (15 minutos como máximo). Es un riesgo aceptado.
+- `POST /api/sesiones/actual/renovacion` vuelve a leer el estado, los roles y los permisos
+  del usuario y emite un token nuevo con ellos. Si la cuenta se bloqueó, se desactivó o no
+  existe, responde 401 y no entrega cookie nueva: hay que volver a iniciar sesión. Por eso un
+  token de `/api/dev/tokens` con un usuario inventado no se puede renovar; pide otro.
+- `PUT /api/sesiones/actual/contrasena` verifica la contraseña actual (422 si no coincide),
+  valida la nueva (de 8 a 72 bytes) y la guarda. Desde ese momento la anterior deja de servir.
+- El login rechaza las contraseñas de más de 72 bytes con el mismo 401 genérico.
+
+## 8. Riesgo aceptado
+
+Si se quita un rol o se bloquea a un usuario, sus tokens ya emitidos siguen sirviendo hasta
+que vencen (15 minutos como máximo). Lo que sí cambia es que ya no se pueden renovar.

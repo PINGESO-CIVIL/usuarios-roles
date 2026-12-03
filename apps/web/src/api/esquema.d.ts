@@ -157,8 +157,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Cambia la contraseña del usuario de la sesión (simulado)
-         * @description Simulado en el Hito 1: valida el formato y no cambia la contraseña.
+         * Cambia la contraseña del usuario de la sesión
+         * @description Verifica la contraseña actual (422 si no coincide), valida la nueva (de 8 a 72 bytes) y la guarda. Desde ese momento la anterior deja de servir. Si la cuenta ya no está activa responde 401.
          */
         put: operations["cambiarContrasena"];
         post?: never;
@@ -178,8 +178,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Renueva el token de la sesión (simulado)
-         * @description Simulado en el Hito 1: emite un token nuevo con los mismos roles y permisos.
+         * Renueva el token de la sesión
+         * @description Vuelve a leer el estado, los roles y los permisos del usuario y emite un token nuevo con ellos. Si la cuenta ya no existe o no está activa responde 401, sin cookie nueva.
          */
         post: operations["renovarSesion"];
         delete?: never;
