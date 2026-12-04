@@ -54,6 +54,12 @@ const etiquetasGoose = "no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_
 // urlAPI es la dirección de la API levantada, la usan todas las pruebas
 var urlAPI string
 
+// urlBaseE2E apunta a la base temporal creada para esta corrida
+var urlBaseE2E string
+
+// rutaLogAPI apunta al archivo donde el binario real escribe sus logs
+var rutaLogAPI string
+
 // llaveFirma es la llave con que firma la API; las pruebas la usan para fabricar tokens
 // vencidos o con otra audiencia, que la API debe rechazar
 var llaveFirma *rsa.PrivateKey
@@ -129,6 +135,7 @@ func preparar() (*entornoE2E, error) {
 	if err != nil {
 		return e, err
 	}
+	urlBaseE2E = urlBase
 	if err := migrar(temporal, urlBase); err != nil {
 		return e, err
 	}
@@ -256,7 +263,8 @@ func (e *entornoE2E) levantar(binario, urlBase, llave string) error {
 	if err != nil {
 		return err
 	}
-	if e.log, err = os.Create(filepath.Join(e.temporal, "api.log")); err != nil {
+	rutaLogAPI = filepath.Join(e.temporal, "api.log")
+	if e.log, err = os.Create(rutaLogAPI); err != nil {
 		return err
 	}
 	e.api = exec.Command(binario)
@@ -331,6 +339,15 @@ func (e *entornoE2E) limpiar() {
 
 func (e *entornoE2E) leerLog() string {
 	contenido, _ := os.ReadFile(filepath.Join(e.temporal, "api.log"))
+	return string(contenido)
+}
+
+func leerLogAPI(t *testing.T) string {
+	t.Helper()
+	contenido, err := os.ReadFile(rutaLogAPI)
+	if err != nil {
+		t.Fatalf("no se pudo leer el log de la API: %v", err)
+	}
 	return string(contenido)
 }
 

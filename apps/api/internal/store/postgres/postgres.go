@@ -18,12 +18,17 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 )
 
+// tiempoMaximoConsulta acota cada llamada a la base para que una consulta lenta
+// o bloqueada no deje la petición colgada (MF-04)
+const tiempoMaximoConsulta = 5 * time.Second
+
 // Postgres guarda usuarios, roles y perfiles en la base del servicio
 type Postgres struct {
 	// conexion es el pool o, dentro de EnTransaccion, la transacción en curso: las
 	// transacciones de cada método pasan a ser savepoints de la de afuera
 	conexion iniciador
 	q        *repository.Queries
+	plazo    time.Duration
 }
 
 // iniciador abre una transacción, lo cumplen *pgxpool.Pool y pgx.Tx
@@ -41,14 +46,27 @@ var (
 
 // Nuevo arma el store sobre un pool de conexiones ya creado
 func Nuevo(pool *pgxpool.Pool) *Postgres {
-	return &Postgres{conexion: pool, q: repository.New(pool)}
+	return &Postgres{conexion: pool, q: repository.New(pool), plazo: tiempoMaximoConsulta}
+}
+
+func (p *Postgres) plazoConsulta() time.Duration {
+	if p.plazo > 0 {
+		return p.plazo
+	}
+	return tiempoMaximoConsulta
+}
+
+func (p *Postgres) conPlazo(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, p.plazoConsulta())
 }
 
 // EnTransaccion ejecuta fn con un store cuyas operaciones van todas en una misma
 // transacción: si fn falla, no queda nada de lo que hizo. Lo usa el seed
 func (p *Postgres) EnTransaccion(ctx context.Context, fn func(tx *Postgres) error) error {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	return pgx.BeginFunc(ctx, p.conexion, func(tx pgx.Tx) error {
-		return fn(&Postgres{conexion: tx, q: p.q.WithTx(tx)})
+		return fn(&Postgres{conexion: tx, q: p.q.WithTx(tx), plazo: p.plazo})
 	})
 }
 
@@ -130,13 +148,15 @@ func aUsuario(u repository.Usuario, rolIDs []uuid.UUID) service.Usuario {
 func (p *Postgres) conRoles(ctx context.Context, u repository.Usuario) (service.Usuario, error) {
 	rolIDs, err := p.q.RolesDeUsuario(ctx, u.ID)
 	if err != nil {
-		return service.Usuario{}, err
+		return service.Usuario{}, traducir(err)
 	}
 	return aUsuario(u, rolIDs), nil
 }
 
 // ObtenerUsuario busca por ID
 func (p *Postgres) ObtenerUsuario(ctx context.Context, id uuid.UUID) (service.Usuario, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	u, err := p.q.ObtenerUsuario(ctx, id)
 	if err != nil {
 		return service.Usuario{}, traducir(err)
@@ -146,6 +166,8 @@ func (p *Postgres) ObtenerUsuario(ctx context.Context, id uuid.UUID) (service.Us
 
 // BuscarUsuarioPorCorreo no distingue mayúsculas
 func (p *Postgres) BuscarUsuarioPorCorreo(ctx context.Context, correo string) (service.Usuario, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	u, err := p.q.BuscarUsuarioPorCorreo(ctx, correo)
 	if err != nil {
 		return service.Usuario{}, traducir(err)
@@ -155,6 +177,8 @@ func (p *Postgres) BuscarUsuarioPorCorreo(ctx context.Context, correo string) (s
 
 // ListarUsuarios devuelve la página pedida, ordenada por fecha de creación y correo, y el total
 func (p *Postgres) ListarUsuarios(ctx context.Context, f service.FiltroUsuarios) ([]service.Usuario, int, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	total, err := p.q.ContarUsuarios(ctx, repository.ContarUsuariosParams{Estado: string(f.Estado), Correo: f.Correo})
 	if err != nil {
 		return nil, 0, traducir(err)
@@ -175,7 +199,7 @@ func (p *Postgres) ListarUsuarios(ctx context.Context, f service.FiltroUsuarios)
 	}
 	asignaciones, err := p.q.RolesDeUsuarios(ctx, ids)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, traducir(err)
 	}
 	roles := map[uuid.UUID][]uuid.UUID{}
 	for _, a := range asignaciones {
@@ -194,6 +218,8 @@ func (p *Postgres) ListarUsuarios(ctx context.Context, f service.FiltroUsuarios)
 // CrearUsuario guarda la cuenta y sus roles en una sola transacción
 // Un correo repetido, sin distinguir mayúsculas, se rechaza con ErrConflicto
 func (p *Postgres) CrearUsuario(ctx context.Context, u service.Usuario) error {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
 		err := q.CrearUsuario(ctx, repository.CrearUsuarioParams{
 			ID:             u.ID,
@@ -214,6 +240,8 @@ func (p *Postgres) CrearUsuario(ctx context.Context, u service.Usuario) error {
 // ActualizarUsuario reemplaza el usuario completo, incluidos sus roles, en una sola transacción
 // Si el cambio deja al sistema sin administradores activos, lo deshace y devuelve ErrSinAdministradores
 func (p *Postgres) ActualizarUsuario(ctx context.Context, u service.Usuario) error {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
 		// Bloquea la fila del rol administrador, así dos cambios que podrían dejar al
 		// sistema sin administradores no corren a la vez y el segundo ve lo que hizo el primero
@@ -264,6 +292,8 @@ func (p *Postgres) ActualizarUsuario(ctx context.Context, u service.Usuario) err
 
 // RegistrarAcceso cambia solo el último acceso del usuario
 func (p *Postgres) RegistrarAcceso(ctx context.Context, id uuid.UUID, cuando time.Time) error {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	filas, err := p.q.RegistrarAcceso(ctx, repository.RegistrarAccesoParams{ID: id, UltimoAcceso: &cuando})
 	if err != nil {
 		return traducir(err)
@@ -283,14 +313,18 @@ func asignarRoles(ctx context.Context, q *repository.Queries, usuarioID uuid.UUI
 
 // ContarUsuariosConRol cuenta a todos los usuarios que tienen el rol, en cualquier estado
 func (p *Postgres) ContarUsuariosConRol(ctx context.Context, rolID uuid.UUID) (int, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	n, err := p.q.ContarUsuariosConRol(ctx, rolID)
-	return int(n), err
+	return int(n), traducir(err)
 }
 
 // ContarUsuariosActivosConRol cuenta a los usuarios activos que tienen el rol
 func (p *Postgres) ContarUsuariosActivosConRol(ctx context.Context, rolID uuid.UUID) (int, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	n, err := p.q.ContarUsuariosActivosConRol(ctx, rolID)
-	return int(n), err
+	return int(n), traducir(err)
 }
 
 // --- Roles ---
@@ -312,16 +346,18 @@ func aRol(r repository.Rol, permisos []string) service.Rol {
 func (p *Postgres) conPermisos(ctx context.Context, r repository.Rol) (service.Rol, error) {
 	permisos, err := p.q.PermisosDeRol(ctx, r.ID)
 	if err != nil {
-		return service.Rol{}, err
+		return service.Rol{}, traducir(err)
 	}
 	return aRol(r, permisos), nil
 }
 
 // ListarRoles devuelve todos los roles ordenados por nombre
 func (p *Postgres) ListarRoles(ctx context.Context) ([]service.Rol, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	filas, err := p.q.ListarRoles(ctx)
 	if err != nil {
-		return nil, err
+		return nil, traducir(err)
 	}
 	ids := make([]uuid.UUID, len(filas))
 	for i, r := range filas {
@@ -329,7 +365,7 @@ func (p *Postgres) ListarRoles(ctx context.Context) ([]service.Rol, error) {
 	}
 	todos, err := p.q.PermisosDeRoles(ctx, ids)
 	if err != nil {
-		return nil, err
+		return nil, traducir(err)
 	}
 	permisos := map[uuid.UUID][]string{}
 	for _, rp := range todos {
@@ -344,6 +380,8 @@ func (p *Postgres) ListarRoles(ctx context.Context) ([]service.Rol, error) {
 
 // ObtenerRol busca por ID
 func (p *Postgres) ObtenerRol(ctx context.Context, id uuid.UUID) (service.Rol, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	r, err := p.q.ObtenerRol(ctx, id)
 	if err != nil {
 		return service.Rol{}, traducir(err)
@@ -353,6 +391,8 @@ func (p *Postgres) ObtenerRol(ctx context.Context, id uuid.UUID) (service.Rol, e
 
 // BuscarRolPorNombre busca por nombre exacto
 func (p *Postgres) BuscarRolPorNombre(ctx context.Context, nombre string) (service.Rol, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	r, err := p.q.BuscarRolPorNombre(ctx, nombre)
 	if err != nil {
 		return service.Rol{}, traducir(err)
@@ -362,6 +402,8 @@ func (p *Postgres) BuscarRolPorNombre(ctx context.Context, nombre string) (servi
 
 // CrearRol guarda el rol y sus permisos en una sola transacción
 func (p *Postgres) CrearRol(ctx context.Context, r service.Rol) error {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
 		err := q.CrearRol(ctx, repository.CrearRolParams{
 			ID:            r.ID,
@@ -379,6 +421,8 @@ func (p *Postgres) CrearRol(ctx context.Context, r service.Rol) error {
 
 // ActualizarRol reemplaza el rol completo, incluidos sus permisos, en una sola transacción
 func (p *Postgres) ActualizarRol(ctx context.Context, r service.Rol) error {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	return traducir(p.enTransaccion(ctx, func(q *repository.Queries) error {
 		filas, err := q.ActualizarRol(ctx, repository.ActualizarRolParams{
 			ID:            r.ID,
@@ -408,6 +452,8 @@ func agregarPermisos(ctx context.Context, q *repository.Queries, rolID uuid.UUID
 
 // EliminarRol borra el rol, si está asignado a algún usuario la base lo rechaza con ErrConflicto
 func (p *Postgres) EliminarRol(ctx context.Context, id uuid.UUID) error {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	err := p.enTransaccion(ctx, func(q *repository.Queries) error {
 		filas, err := q.EliminarRol(ctx, id)
 		if err == nil && filas == 0 {
@@ -427,6 +473,8 @@ func (p *Postgres) EliminarRol(ctx context.Context, id uuid.UUID) error {
 
 // ObtenerPerfil busca el perfil del usuario
 func (p *Postgres) ObtenerPerfil(ctx context.Context, usuarioID uuid.UUID) (service.Perfil, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	f, err := p.q.ObtenerPerfil(ctx, usuarioID)
 	if err != nil {
 		return service.Perfil{}, traducir(err)
@@ -448,6 +496,8 @@ func (p *Postgres) ObtenerPerfil(ctx context.Context, usuarioID uuid.UUID) (serv
 
 // GuardarPerfil crea o reemplaza el perfil del usuario
 func (p *Postgres) GuardarPerfil(ctx context.Context, perfil service.Perfil) error {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	atributos := perfil.Atributos
 	if atributos == nil {
 		atributos = map[string]any{}

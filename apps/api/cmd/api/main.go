@@ -33,6 +33,13 @@ import (
 // version se reemplaza al compilar con -ldflags "-X main.version=<sha>"
 var version = "dev"
 
+const (
+	tiempoMaximoCabeceras = 5 * time.Second
+	tiempoMaximoLectura   = 10 * time.Second
+	tiempoMaximoEscritura = 15 * time.Second
+	tiempoMaximoInactivo  = 60 * time.Second
+)
+
 func main() {
 	ctx, detener := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer detener()
@@ -55,7 +62,7 @@ func ejecutar(ctx context.Context, args []string, salida io.Writer) error {
 	if len(args) > 0 && args[0] == "seed" {
 		return ejecutarSeed(ctx, salida)
 	}
-	return levantarServidor(ctx)
+	return levantarServidor(ctx, salida)
 }
 
 // imprimirContrato escribe el contrato OpenAPI generado desde los structs de internal/api
@@ -79,15 +86,29 @@ func escribirContrato(ruta string) error {
 	return os.WriteFile(ruta, contenido.Bytes(), 0o644)
 }
 
+func nuevoServidorHTTP(puerto string, manejador http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              ":" + puerto,
+		Handler:           manejador,
+		ReadHeaderTimeout: tiempoMaximoCabeceras,
+		ReadTimeout:       tiempoMaximoLectura,
+		WriteTimeout:      tiempoMaximoEscritura,
+		IdleTimeout:       tiempoMaximoInactivo,
+	}
+}
+
 // levantarServidor carga la configuración, conecta con PostgreSQL y atiende peticiones
 // hasta que se cancele ctx
-func levantarServidor(ctx context.Context) error {
+func levantarServidor(ctx context.Context, salida io.Writer) error {
 	cfg, err := config.Cargar()
 	if err != nil {
 		return err
 	}
+	if salida == nil {
+		salida = os.Stdout
+	}
 
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("servicio", "usuarios-roles", "version", version)
+	logger := slog.New(slog.NewJSONHandler(salida, nil)).With("servicio", "usuarios-roles", "version", version)
 	slog.SetDefault(logger)
 
 	llave, err := obtenerLlave(cfg, logger)
@@ -97,7 +118,16 @@ func levantarServidor(ctx context.Context) error {
 	logger.Info("llave de firma JWT lista", "kid", llave.Kid())
 	emisor := tokens.NuevoEmisor(llave, cfg.JWTEmisor, cfg.JWTAudiencia, cfg.JWTTTL)
 
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	poolCfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("DATABASE_URL inválida: %w", err)
+	}
+	if poolCfg.ConnConfig.RuntimeParams == nil {
+		poolCfg.ConnConfig.RuntimeParams = map[string]string{}
+	}
+	poolCfg.ConnConfig.RuntimeParams["statement_timeout"] = "5000"
+
+	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
 		return fmt.Errorf("DATABASE_URL inválida: %w", err)
 	}
@@ -109,11 +139,7 @@ func levantarServidor(ctx context.Context) error {
 	}
 	dep.BD = pool
 	manejador, _ := api.NuevoServidor(dep)
-	servidor := &http.Server{
-		Addr:              ":" + cfg.Puerto,
-		Handler:           manejador,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	servidor := nuevoServidorHTTP(cfg.Puerto, manejador)
 
 	errores := make(chan error, 1)
 	go func() {

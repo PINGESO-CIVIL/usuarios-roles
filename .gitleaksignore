@@ -1,0 +1,2 @@
+# Falso positivo en prueba unitaria ya presente en el commit 405b5df (corregido en HEAD)
+405b5dfdd9cf09f8e527b3ca393bcf18a8150dc5:apps/api/cmd/api/main_test.go:generic-api-key:165
