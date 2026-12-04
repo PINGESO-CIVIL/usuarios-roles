@@ -33,4 +33,3 @@ apps/web/blob-report/
 # Variables públicas del frontend (no son secretos: terminan en el bundle)
 !apps/web/.env.development
 !apps/web/.env.backend
-skills/system/run-workflow/SKILL.md

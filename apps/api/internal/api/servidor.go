@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -31,6 +32,8 @@ type Dependencias struct {
 	// OrigenFrontend es FRONTEND_URL: las operaciones que cambian datos con la cookie de sesión
 	// solo se aceptan desde ese origen (protección contra CSRF)
 	OrigenFrontend string
+	// Registro es el logger de las peticiones, si es nil se usa slog.Default()
+	Registro *slog.Logger
 
 	Sesiones   ServicioSesiones
 	Desarrollo ServicioDesarrollo
@@ -89,5 +92,11 @@ func NuevoServidor(dep Dependencias) (http.Handler, huma.API) {
 		registrarDesarrollo(api, dep.Desarrollo)
 	}
 
-	return mux, api
+	registro := func() *slog.Logger {
+		if dep.Registro != nil {
+			return dep.Registro
+		}
+		return slog.Default()
+	}
+	return conRegistro(mux, registro), api
 }
