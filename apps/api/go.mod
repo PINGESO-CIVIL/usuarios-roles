@@ -6,7 +6,7 @@ toolchain go1.26.11
 
 require (
 	github.com/danielgtaylor/huma/v2 v2.34.1
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.10.0
 	golang.org/x/crypto v0.58.0
