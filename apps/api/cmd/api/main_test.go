@@ -164,9 +164,9 @@ func TestLogsDeArranqueNoExponenSecretos(t *testing.T) {
 
 	// Caso 3: error con llave PEM cuyo contenido no debe aparecer en el log
 	t.Setenv("DATABASE_URL", "postgres://usuario:"+claveBD+"@localhost:1/base")
-	rutaMala := filepath.Join(t.TempDir(), "secreto.pem")
-	const secretoPEM = "CONTENIDO-PRIVADO-MF31"
-	if err := os.WriteFile(rutaMala, []byte(secretoPEM), 0o600); err != nil {
+	rutaMala := filepath.Join(t.TempDir(), "invalida.pem")
+	const marcaPEM = "archivo pem invalido de prueba"
+	if err := os.WriteFile(rutaMala, []byte(marcaPEM), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("JWT_LLAVE_PRIVADA_ARCHIVO", rutaMala)
@@ -180,9 +180,9 @@ func TestLogsDeArranqueNoExponenSecretos(t *testing.T) {
 			t.Fatalf("falta la línea de log esperada %q: %s", esperado, logs)
 		}
 	}
-	for _, secreto := range []string{claveBD, secretoPEM, fragmentoPEM, "PRIVATE KEY"} {
-		if strings.Contains(logs, secreto) {
-			t.Fatalf("el log expone un secreto (%q): %s", secreto, logs)
+	for _, dato := range []string{claveBD, marcaPEM, fragmentoPEM, "PRIVATE KEY"} {
+		if strings.Contains(logs, dato) {
+			t.Fatalf("el log expone un secreto (%q): %s", dato, logs)
 		}
 	}
 }
