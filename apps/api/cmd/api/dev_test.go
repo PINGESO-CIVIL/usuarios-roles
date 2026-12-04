@@ -12,6 +12,7 @@ import (
 
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/api"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/config"
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service/tokens"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/memoria"
 )
@@ -39,6 +40,50 @@ func TestTokensDePruebaSoloEnDesarrollo(t *testing.T) {
 			manejador.ServeHTTP(rec, req)
 			if rec.Code != estado {
 				t.Fatalf("con API_ENV=%s se esperaba %d, llegó %d", ambiente, estado, rec.Code)
+			}
+		})
+	}
+}
+
+// Con API_ENV=prod no se cargan las cuentas de prueba, que tienen contraseñas públicas:
+// el login con cualquiera de ellas responde 401 como un correo que no existe
+func TestCuentasDePruebaNoExistenEnProduccion(t *testing.T) {
+	llave, err := tokens.GenerarLlave()
+	if err != nil {
+		t.Fatal(err)
+	}
+	emisor := tokens.NuevoEmisor(llave, "pingeso-identidad", "pingeso", 15*time.Minute)
+	silencioso := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	esperado := map[string]int{"dev": http.StatusOK, "test": http.StatusOK, "prod": http.StatusUnauthorized}
+	for ambiente, estado := range esperado {
+		t.Run(ambiente, func(t *testing.T) {
+			almacen := memoria.Nueva()
+			dep, err := armarDependencias(context.Background(), config.Configuracion{Ambiente: ambiente}, emisor, silencioso, almacen)
+			if err != nil {
+				t.Fatal(err)
+			}
+			manejador, _ := api.NuevoServidor(dep)
+			for _, u := range memoria.UsuariosSeed {
+				rec := httptest.NewRecorder()
+				cuerpo := `{"correo":"` + u.Correo + `","contrasena":"` + u.Contrasena + `"}`
+				req := httptest.NewRequest(http.MethodPost, "/api/sesiones", strings.NewReader(cuerpo))
+				req.Header.Set("Content-Type", "application/json")
+				manejador.ServeHTTP(rec, req)
+				// La cuenta bloqueada del seed responde 403 en dev y test, pero también existe
+				if ambiente != "prod" && u.Estado != service.EstadoActivo {
+					continue
+				}
+				if rec.Code != estado {
+					t.Fatalf("API_ENV=%s, login de %s: se esperaba %d, llegó %d", ambiente, u.Correo, estado, rec.Code)
+				}
+			}
+			roles, err := almacen.ListarRoles(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if ambiente == "prod" && len(roles) != 0 {
+				t.Fatalf("en prod no debía haber roles de prueba, hay %d", len(roles))
 			}
 		})
 	}

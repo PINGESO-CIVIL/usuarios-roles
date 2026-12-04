@@ -118,7 +118,7 @@ export interface paths {
         put?: never;
         /**
          * Inicia sesión con correo y contraseña
-         * @description Fija la cookie `sesion` con el JWT y devuelve el usuario. El token no va en el body. Un correo inexistente y una contraseña incorrecta dan el mismo 401. El 403 (cuenta no activa) solo aparece con la contraseña correcta.
+         * @description Fija la cookie `sesion` con el JWT y devuelve el usuario. El token no va en el body. Un correo inexistente y una contraseña incorrecta dan el mismo 401. El 403 (cuenta no activa) solo aparece con la contraseña correcta. Después de 5 intentos fallidos con el mismo correo en 15 minutos, ese correo queda bloqueado 15 minutos y responde 429, exista o no.
          */
         post: operations["iniciarSesion"];
         delete?: never;
@@ -1339,6 +1339,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

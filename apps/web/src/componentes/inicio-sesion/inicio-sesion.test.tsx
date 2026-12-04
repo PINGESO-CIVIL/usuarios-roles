@@ -133,6 +133,20 @@ describe("inicio-sesion", () => {
     )
   })
 
+  it("después de muchos intentos fallidos pide esperar", async () => {
+    servidor.use(
+      http.post("*/api/sesiones", () =>
+        HttpResponse.json(
+          { title: "Too Many Requests", status: 429, detail: "Demasiados intentos" },
+          { status: 429, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    )
+    const { alEntrar } = await entrarCon("admin@dev.local", "admin-dev-local")
+    expect(await screen.findByRole("alert")).toHaveTextContent("Demasiados intentos")
+    expect(alEntrar).not.toHaveBeenCalled()
+  })
+
   it("avisa cuando no hay conexión con el servicio", async () => {
     servidor.use(http.post("*/api/sesiones", () => HttpResponse.error()))
     await entrarCon("admin@dev.local", "admin-dev-local")
