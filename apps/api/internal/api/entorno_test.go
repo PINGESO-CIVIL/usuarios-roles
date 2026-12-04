@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -38,6 +39,7 @@ type servidorPrueba struct {
 type opcionesServidor struct {
 	registrarDev   bool
 	origenFrontend string // FRONTEND_URL, activa la revisión de Origin
+	registro       *slog.Logger
 }
 
 func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPrueba {
@@ -63,6 +65,7 @@ func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPr
 	}
 	handler, _ := NuevoServidor(Dependencias{
 		OrigenFrontend: op.origenFrontend,
+		Registro:       op.registro,
 		PublicarDocs:   true,
 		RegistrarDev:   op.registrarDev,
 		Sesiones:       sesiones,

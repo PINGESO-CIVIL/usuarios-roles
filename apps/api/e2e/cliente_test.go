@@ -19,6 +19,8 @@ type cliente struct {
 	http   *http.Client
 	cookie string // valor de la cookie de sesión, vacío si no hay sesión
 	bearer string // token para Authorization: Bearer, como lo usan otros servicios
+	// requestID va en X-Request-Id, como lo manda el gateway, vacío deja que la API asigne uno
+	requestID string
 }
 
 func nuevoCliente() *cliente {
@@ -45,7 +47,7 @@ func (c *cliente) llamar(t *testing.T, metodo, ruta string, cuerpo any) respuest
 
 // copia es otro cliente con la misma sesión, para hacer llamadas desde varias goroutines
 func (c *cliente) copia() *cliente {
-	return &cliente{http: c.http, cookie: c.cookie, bearer: c.bearer}
+	return &cliente{http: c.http, cookie: c.cookie, bearer: c.bearer, requestID: c.requestID}
 }
 
 // hacer es llamar sin testing.T, para usarlo desde goroutines
@@ -70,6 +72,9 @@ func (c *cliente) hacer(metodo, ruta string, cuerpo any) (respuesta, error) {
 	}
 	if c.bearer != "" {
 		pedido.Header.Set("Authorization", "Bearer "+c.bearer)
+	}
+	if c.requestID != "" {
+		pedido.Header.Set("X-Request-Id", c.requestID)
 	}
 	resp, err := c.http.Do(pedido)
 	if err != nil {

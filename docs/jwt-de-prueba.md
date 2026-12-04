@@ -249,6 +249,11 @@ Todos los errores vienen en formato `application/problem+json` (RFC 9457):
 | 422    | El body o los parámetros no cumplen el contrato, o la contraseña actual no coincide al cambiarla                                                                                          |
 | 429    | El login recibió 5 intentos fallidos con ese correo en 15 minutos: queda bloqueado 15 minutos                                                                                             |
 
+Cada respuesta trae la cabecera `X-Request-Id`. Si tu servicio manda la suya (de 1 a 128
+caracteres: letras, números, `.`, `_` o `-`), la API la usa en su log y la devuelve igual, así
+una petición se puede seguir entre servicios. Si no la manda, o viene con otro formato, la API
+asigna una nueva.
+
 ## 7. Renovación y cambio de contraseña
 
 - `POST /api/sesiones/actual/renovacion` vuelve a leer el estado, los roles y los permisos
