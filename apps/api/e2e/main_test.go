@@ -54,6 +54,9 @@ const etiquetasGoose = "no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_
 // urlAPI es la dirección de la API levantada, la usan todas las pruebas
 var urlAPI string
 
+// urlBaseE2E apunta a la base temporal creada para esta corrida
+var urlBaseE2E string
+
 // rutaLogAPI apunta al archivo donde el binario real escribe sus logs
 var rutaLogAPI string
 
@@ -132,6 +135,7 @@ func preparar() (*entornoE2E, error) {
 	if err != nil {
 		return e, err
 	}
+	urlBaseE2E = urlBase
 	if err := migrar(temporal, urlBase); err != nil {
 		return e, err
 	}

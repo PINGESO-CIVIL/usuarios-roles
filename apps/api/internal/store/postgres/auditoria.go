@@ -33,6 +33,8 @@ func registrarEvento(ctx context.Context, q *repository.Queries) error {
 
 // ListarAuditoria devuelve los registros de un recurso, del más antiguo al más nuevo
 func (p *Postgres) ListarAuditoria(ctx context.Context, recurso string, recursoID uuid.UUID) ([]service.RegistroAuditoria, error) {
+	ctx, cancelar := p.conPlazo(ctx)
+	defer cancelar()
 	filas, err := p.q.ListarAuditoriaDeRecurso(ctx, repository.ListarAuditoriaDeRecursoParams{
 		Recurso: recurso, RecursoID: &recursoID,
 	})

@@ -3,7 +3,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"io"
 	"log/slog"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -181,5 +184,50 @@ func TestLogsDeArranqueNoExponenSecretos(t *testing.T) {
 		if strings.Contains(logs, secreto) {
 			t.Fatalf("el log expone un secreto (%q): %s", secreto, logs)
 		}
+	}
+}
+
+func TestServidorHTTPConfiguraTimeouts(t *testing.T) {
+	srv := nuevoServidorHTTP("8080", http.NewServeMux())
+	if srv.ReadHeaderTimeout != 5*time.Second {
+		t.Fatalf("ReadHeaderTimeout = %v, se esperaba 5s", srv.ReadHeaderTimeout)
+	}
+	if srv.ReadTimeout <= 0 || srv.WriteTimeout <= 0 || srv.IdleTimeout <= 0 {
+		t.Fatalf("los timeouts del servidor deben ser positivos: %+v", srv)
+	}
+
+	// Verifica que ReadHeaderTimeout cierra una conexión que deja las cabeceras a medias
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+
+	srv.ReadHeaderTimeout = 60 * time.Millisecond
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() { _ = srv.Close() })
+
+	conn, err := net.Dial("tcp", ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	// Cabecera incompleta: falta el \r\n final
+	if _, err := conn.Write([]byte("GET /healthz HTTP/1.1\r\nHost: localhost\r\n")); err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.SetReadDeadline(time.Now().Add(time.Second))
+	buf := make([]byte, 128)
+	_, err = conn.Read(buf)
+	if err == nil {
+		t.Fatal("se esperaba que el servidor cerrara la conexión por ReadHeaderTimeout")
+	}
+	if ne, ok := err.(net.Error); ok && ne.Timeout() {
+		t.Fatal("el cliente agotó su deadline sin que el servidor cerrara la conexión lenta")
+	}
+	if err != io.EOF && !strings.Contains(err.Error(), "reset") && !strings.Contains(err.Error(), "closed") {
+		// Cualquier cierre de lectura del servidor antes del deadline del cliente es válido
+		t.Logf("conexión cerrada como se esperaba: %v", err)
 	}
 }
