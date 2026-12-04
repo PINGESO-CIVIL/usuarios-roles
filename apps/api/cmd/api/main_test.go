@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -122,5 +123,63 @@ func TestLevantarServidorSeCierraAlCancelar(t *testing.T) {
 	defer cancelar()
 	if err := ejecutar(ctx, nil, &bytes.Buffer{}); err != nil {
 		t.Fatalf("el servidor debía cerrarse sin error, llegó: %v", err)
+	}
+}
+
+func TestLogsDeArranqueNoExponenSecretos(t *testing.T) {
+	const claveBD = "ClaveSecretaBD-MF31!"
+
+	anterior := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(anterior) })
+
+	rutaPEM := escribirLlaveDePrueba(t)
+	contenidoPEM, err := os.ReadFile(rutaPEM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lineasPEM := strings.Split(strings.TrimSpace(string(contenidoPEM)), "\n")
+	fragmentoPEM := lineasPEM[1]
+
+	var salida bytes.Buffer
+
+	// Caso 1: arranque y cierre normal con llave PEM y DATABASE_URL con contraseña
+	definirEntornoValido(t)
+	t.Setenv("DATABASE_URL", "postgres://usuario:"+claveBD+"@localhost:1/base")
+	t.Setenv("JWT_LLAVE_PRIVADA_ARCHIVO", rutaPEM)
+
+	ctx, cancelar := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancelar()
+	if err := ejecutar(ctx, nil, &salida); err != nil {
+		t.Fatalf("no se esperaba error al arrancar: %v", err)
+	}
+
+	// Caso 2: error al parsear DATABASE_URL con contraseña
+	t.Setenv("DATABASE_URL", "postgres://usuario:"+claveBD+"@localhost:puerto-malo/base")
+	if err := ejecutar(context.Background(), nil, &salida); err != nil {
+		slog.Error("el servicio terminó con error", "error", err)
+	}
+
+	// Caso 3: error con llave PEM cuyo contenido no debe aparecer en el log
+	t.Setenv("DATABASE_URL", "postgres://usuario:"+claveBD+"@localhost:1/base")
+	rutaMala := filepath.Join(t.TempDir(), "secreto.pem")
+	const secretoPEM = "CONTENIDO-PRIVADO-MF31"
+	if err := os.WriteFile(rutaMala, []byte(secretoPEM), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("JWT_LLAVE_PRIVADA_ARCHIVO", rutaMala)
+	if err := ejecutar(context.Background(), nil, &salida); err != nil {
+		slog.Error("el servicio terminó con error", "error", err)
+	}
+
+	logs := salida.String()
+	for _, esperado := range []string{"llave de firma JWT lista", "servidor escuchando", "señal recibida, cerrando el servidor"} {
+		if !strings.Contains(logs, esperado) {
+			t.Fatalf("falta la línea de log esperada %q: %s", esperado, logs)
+		}
+	}
+	for _, secreto := range []string{claveBD, secretoPEM, fragmentoPEM, "PRIVATE KEY"} {
+		if strings.Contains(logs, secreto) {
+			t.Fatalf("el log expone un secreto (%q): %s", secreto, logs)
+		}
 	}
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"io"
 	"log/slog"
 	"net/http"
@@ -224,6 +225,102 @@ func TestConfiguracionInvalida(t *testing.T) {
 	for nombre, backend := range casos {
 		if _, err := nuevoManejador(os.DirFS(t.TempDir()), backend, silencioso()); err == nil {
 			t.Errorf("%s: se esperaba un error con BACKEND_URL=%q", nombre, backend)
+		}
+	}
+}
+
+func TestLogsNoRegistranContrasenasNiTokens(t *testing.T) {
+	const (
+		claveLogin    = "ClaveLogin-MF31!"
+		querySecreta  = "QuerySecreta-MF31"
+		cookieBackend = "CookieBackend-MF31"
+		cookieReq     = "CookieReq-MF31"
+		bearerReq     = "BearerReq-MF31"
+		bearerError   = "BearerError-MF31"
+	)
+
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "sesion", Value: cookieBackend, HttpOnly: true, Secure: true, Path: "/"})
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer backend.Close()
+
+	var salida bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&salida, nil))
+
+	raizOK, err := os.OpenRoot(raizDePrueba(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = raizOK.Close() })
+	manejadorOK, err := nuevoManejador(raizOK.FS(), backend.URL, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srvOK := httptest.NewServer(manejadorOK)
+	t.Cleanup(srvOK.Close)
+
+	reqLogin, err := http.NewRequest(
+		http.MethodPost,
+		srvOK.URL+"/api/sesiones?token="+querySecreta,
+		strings.NewReader(`{"correo":"ana@dev.local","contrasena":"`+claveLogin+`"}`),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reqLogin.Header.Set("Content-Type", "application/json")
+	reqLogin.Header.Set("Authorization", "Bearer "+bearerReq)
+	reqLogin.AddCookie(&http.Cookie{Name: "sesion", Value: cookieReq})
+	respLogin, err := srvOK.Client().Do(reqLogin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	respLogin.Body.Close()
+
+	// También ejercita ErrorHandler (502) con credenciales en la petición
+	raizCaido, err := os.OpenRoot(raizDePrueba(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = raizCaido.Close() })
+	manejadorCaido, err := nuevoManejador(raizCaido.FS(), "http://127.0.0.1:1", logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srvCaido := httptest.NewServer(manejadorCaido)
+	t.Cleanup(srvCaido.Close)
+
+	reqError, err := http.NewRequest(http.MethodGet, srvCaido.URL+"/api/sesiones/actual", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reqError.Header.Set("Authorization", "Bearer "+bearerError)
+	reqError.AddCookie(&http.Cookie{Name: "sesion", Value: cookieReq})
+	respError, err := srvCaido.Client().Do(reqError)
+	if err != nil {
+		t.Fatal(err)
+	}
+	respError.Body.Close()
+
+	logs := salida.String()
+	for _, esperado := range []string{`"request"`, `"/api/sesiones"`, `"backend no disponible"`, `"/api/sesiones/actual"`} {
+		if !strings.Contains(logs, esperado) {
+			t.Fatalf("falta el registro esperado %s en los logs: %s", esperado, logs)
+		}
+	}
+	for _, secreto := range []string{
+		claveLogin,
+		querySecreta,
+		cookieBackend,
+		cookieReq,
+		bearerReq,
+		bearerError,
+		"Bearer",
+		"Set-Cookie",
+		"contrasena",
+	} {
+		if strings.Contains(logs, secreto) {
+			t.Fatalf("los logs del spa-server exponen un dato sensible (%q): %s", secreto, logs)
 		}
 	}
 }

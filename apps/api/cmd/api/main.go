@@ -55,7 +55,7 @@ func ejecutar(ctx context.Context, args []string, salida io.Writer) error {
 	if len(args) > 0 && args[0] == "seed" {
 		return ejecutarSeed(ctx, salida)
 	}
-	return levantarServidor(ctx)
+	return levantarServidor(ctx, salida)
 }
 
 // imprimirContrato escribe el contrato OpenAPI generado desde los structs de internal/api
@@ -81,13 +81,16 @@ func escribirContrato(ruta string) error {
 
 // levantarServidor carga la configuración, conecta con PostgreSQL y atiende peticiones
 // hasta que se cancele ctx
-func levantarServidor(ctx context.Context) error {
+func levantarServidor(ctx context.Context, salida io.Writer) error {
 	cfg, err := config.Cargar()
 	if err != nil {
 		return err
 	}
+	if salida == nil {
+		salida = os.Stdout
+	}
 
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("servicio", "usuarios-roles", "version", version)
+	logger := slog.New(slog.NewJSONHandler(salida, nil)).With("servicio", "usuarios-roles", "version", version)
 	slog.SetDefault(logger)
 
 	llave, err := obtenerLlave(cfg, logger)
