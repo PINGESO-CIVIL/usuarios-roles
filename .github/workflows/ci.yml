@@ -136,3 +136,23 @@ jobs:
             exit-code: "1",
           }
       - run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock goodwithtech/dockle:${DOCKLE_VERSION} --exit-code 1 --exit-level warn api:ci
+
+  publicar:
+    needs: [imagen]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRO: ghcr.io/pingeso-civil
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: |
+          docker build --pull -f apps/api/Dockerfile --build-arg VERSION=${GITHUB_SHA::7} \
+            -t $REGISTRO/usuarios-roles-api:${GITHUB_SHA::7} -t $REGISTRO/usuarios-roles-api:latest .
+          docker build --pull -f apps/api/Dockerfile.migrate \
+            -t $REGISTRO/usuarios-roles-migrate:${GITHUB_SHA::7} -t $REGISTRO/usuarios-roles-migrate:latest .
+          docker push --all-tags $REGISTRO/usuarios-roles-api
+          docker push --all-tags $REGISTRO/usuarios-roles-migrate
