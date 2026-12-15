@@ -52,6 +52,39 @@ Además de lo anterior, levanta dos servicios:
 
 Sin `--profile dev` no se levanta ninguno de los dos.
 
+## Para los servicios que nos consumen
+
+El servicio no depende de otros servicios, solo de su propia base PostgreSQL.
+
+| Qué                               | Valor                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| Imagen de la API                  | `ghcr.io/pingeso-civil/usuarios-roles-api` (tags: SHA corto del commit y `latest`) |
+| Imagen de migraciones             | `ghcr.io/pingeso-civil/usuarios-roles-migrate` (mismos tags)                       |
+| `AUTH_JWKS_URL` dentro de Compose | `http://usuarios-roles-api:8080/.well-known/jwks.json`                             |
+| Emisor (`iss`)                    | `pingeso-identidad`                                                                |
+| Audiencia (`aud`)                 | `pingeso`                                                                          |
+| Algoritmo                         | `RS256`                                                                            |
+| Duración del token                | 15 minutos                                                                         |
+
+Variables de entorno que necesita la API: `API_PORT`, `API_ENV`, `DATABASE_URL`, `FRONTEND_URL`,
+`TZ`, `JWT_EMISOR`, `JWT_AUDIENCIA`, `JWT_TTL` y `JWT_LLAVE_PRIVADA_ARCHIVO` (ruta al PEM con la
+llave RSA de 2048 bits). En [`compose.integracion.yaml`](compose.integracion.yaml) están todas con
+los valores del entorno integrado: se pueden copiar los servicios `usuarios-roles-*` al compose
+de cada grupo.
+
+Con `API_ENV=test` el login es el real y se cargan las cuentas de prueba de
+[`docs/jwt-de-prueba.md`](docs/jwt-de-prueba.md). `POST /api/dev/tokens` no existe en ese
+ambiente.
+
+### Entorno integrado
+
+```bash
+mkdir .secretos
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secretos/jwt.pem
+docker compose -f compose.integracion.yaml up -d
+docker compose -f compose.integracion.yaml down -v
+```
+
 ## Comandos
 
 | Comando            | Qué hace                                                                                                        |

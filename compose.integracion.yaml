@@ -1,0 +1,85 @@
+# Entorno integrado del Hito 3
+#
+# Levanta el servicio desde las imágenes publicadas en GHCR, sin compilar la API. Es un
+# servicio base: no consume a otros servicios, así que no hay proveedores que levantar. Los
+# grupos que lo consumen copian los servicios usuarios-roles-* a su propio compose de integración
+#
+# Antes de levantarlo, una sola vez, se genera la llave que firma los JWT:
+#   mkdir .secretos
+#   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secretos/jwt.pem
+#
+# Levantar:  docker compose -f compose.integracion.yaml up -d
+# Detener:   docker compose -f compose.integracion.yaml down -v
+#
+# USUARIOS_ROLES_VERSION elige la versión de las imágenes (latest si no se define).
+
+name: usuarios-roles-integracion
+
+services:
+  usuarios-roles-db:
+    image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+    environment:
+      POSTGRES_USER: usuarios_roles
+      # Base solo para el entorno integrado, sin puertos hacia afuera de la red de Compose
+      POSTGRES_PASSWORD: integracion
+      POSTGRES_DB: usuarios_roles
+    volumes:
+      - datos_integracion:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U usuarios_roles -d usuarios_roles"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  usuarios-roles-migrate:
+    image: ghcr.io/pingeso-civil/usuarios-roles-migrate:${USUARIOS_ROLES_VERSION:-latest}
+    environment:
+      DATABASE_URL: postgres://usuarios_roles:integracion@usuarios-roles-db:5432/usuarios_roles?sslmode=disable
+    depends_on:
+      usuarios-roles-db:
+        condition: service_healthy
+    restart: "no"
+
+  usuarios-roles-api:
+    image: ghcr.io/pingeso-civil/usuarios-roles-api:${USUARIOS_ROLES_VERSION:-latest}
+    environment:
+      API_PORT: "8080"
+      # test: login real con las cuentas de prueba y sin POST /api/dev/tokens
+      API_ENV: test
+      DATABASE_URL: postgres://usuarios_roles:integracion@usuarios-roles-db:5432/usuarios_roles?sslmode=disable
+      FRONTEND_URL: http://localhost:5160
+      TZ: America/Santiago
+      JWT_EMISOR: pingeso-identidad
+      JWT_AUDIENCIA: pingeso
+      JWT_TTL: 15m
+      JWT_LLAVE_PRIVADA_ARCHIVO: /run/secrets/jwt
+    secrets:
+      - jwt
+    ports:
+      - "127.0.0.1:5161:8080"
+    depends_on:
+      usuarios-roles-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # El frontend se compila desde este repositorio: es código propio, no de otro grupo
+  usuarios-roles-web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VERSION: integracion
+    environment:
+      BACKEND_URL: http://usuarios-roles-api:8080
+    ports:
+      - "127.0.0.1:5160:8080"
+    depends_on:
+      usuarios-roles-api:
+        condition: service_started
+
+secrets:
+  jwt:
+    file: ./.secretos/jwt.pem
+
+volumes:
+  datos_integracion:
