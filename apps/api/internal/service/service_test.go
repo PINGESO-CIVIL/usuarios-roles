@@ -271,7 +271,7 @@ func TestListarYObtenerUsuarios(t *testing.T) {
 	ctx := context.Background()
 
 	pagina, err := e.usuarios.Listar(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 2})
-	if err != nil || pagina.Total != 4 || len(pagina.Datos) != 2 {
+	if err != nil || pagina.Total != 6 || len(pagina.Datos) != 2 {
 		t.Fatalf("página inesperada: %+v, %v", pagina, err)
 	}
 	_, err = e.usuarios.Listar(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 2, Estado: "raro"})
@@ -397,8 +397,8 @@ func TestCrudDeRoles(t *testing.T) {
 		t.Fatal("el rol creado debe poder leerse")
 	}
 	lista, _ := e.roles.Listar(ctx)
-	if len(lista) != 4 {
-		t.Fatalf("se esperaban 4 roles, hay %d", len(lista))
+	if len(lista) != 6 {
+		t.Fatalf("se esperaban 6 roles, hay %d", len(lista))
 	}
 
 	if err := e.roles.Eliminar(ctx, r.ID); err != nil {
