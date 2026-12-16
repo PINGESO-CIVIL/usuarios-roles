@@ -23,10 +23,10 @@ func TestListarUsuariosPaginado(t *testing.T) {
 		esperar(http.StatusOK).json()
 	datos := r["datos"].([]any)
 	paginacion := r["paginacion"].(map[string]any)
-	if len(datos) != 2 || paginacion["total"] != 4.0 || paginacion["total_paginas"] != 2.0 || paginacion["pagina"] != 1.0 {
+	if len(datos) != 2 || paginacion["total"] != 6.0 || paginacion["total_paginas"] != 3.0 || paginacion["pagina"] != 1.0 {
 		t.Fatalf("página inesperada: %v", r)
 	}
-	filtrado := s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/usuarios?correo=opera&estado=activo", cookie: admin}).
+	filtrado := s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/usuarios?correo=operador@dev&estado=activo", cookie: admin}).
 		esperar(http.StatusOK).json()
 	if len(filtrado["datos"].([]any)) != 1 {
 		t.Fatalf("filtro inesperado: %v", filtrado)
@@ -139,8 +139,8 @@ func TestCrudDeRoles(t *testing.T) {
 
 	s.llamar(peticion{metodo: http.MethodGet, ruta: ruta, cookie: admin}).esperar(http.StatusOK)
 	lista := s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/roles", cookie: admin}).esperar(http.StatusOK).json()
-	if len(lista["datos"].([]any)) != 4 {
-		t.Fatalf("se esperaban 4 roles: %v", lista)
+	if len(lista["datos"].([]any)) != 6 {
+		t.Fatalf("se esperaban 6 roles: %v", lista)
 	}
 
 	editado := s.llamar(peticion{metodo: http.MethodPatch, ruta: ruta, cookie: admin, cuerpo: map[string]any{

@@ -88,18 +88,18 @@ func TestListarFiltraYPagina(t *testing.T) {
 	ctx := context.Background()
 
 	pagina, total, err := m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 3})
-	if err != nil || total != 4 || len(pagina) != 3 {
+	if err != nil || total != 6 || len(pagina) != 3 {
 		t.Fatalf("página 1 inesperada: %d de %d, %v", len(pagina), total, err)
 	}
 	pagina, _, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 2, Limite: 3})
-	if len(pagina) != 1 {
-		t.Fatalf("la página 2 debe tener 1 usuario, tiene %d", len(pagina))
+	if len(pagina) != 3 {
+		t.Fatalf("la página 2 debe tener 3 usuarios, tiene %d", len(pagina))
 	}
 	pagina, _, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 9, Limite: 3})
 	if len(pagina) != 0 {
 		t.Fatal("una página fuera de rango debe venir vacía")
 	}
-	pagina, total, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 10, Correo: "OPERA"})
+	pagina, total, _ = m.ListarUsuarios(ctx, service.FiltroUsuarios{Pagina: 1, Limite: 10, Correo: "OPERADOR@DEV"})
 	if total != 1 || pagina[0].ID != IDUsuarioOperador {
 		t.Fatalf("filtro por correo inesperado: %+v", pagina)
 	}
@@ -152,7 +152,7 @@ func TestRoles(t *testing.T) {
 	ctx := context.Background()
 
 	roles, _ := m.ListarRoles(ctx)
-	if len(roles) != 3 || roles[0].Nombre != "administrador" {
+	if len(roles) != 5 || roles[0].Nombre != "administrador" {
 		t.Fatalf("roles inesperados: %+v", roles)
 	}
 	if _, err := m.BuscarRolPorNombre(ctx, "operador"); err != nil {

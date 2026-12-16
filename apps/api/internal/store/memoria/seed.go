@@ -17,12 +17,18 @@ var (
 	IDRolAdministrador = uuid.MustParse("11111111-1111-4111-8111-111111111111")
 	IDRolOperador      = uuid.MustParse("22222222-2222-4222-8222-222222222222")
 	IDRolUsuario       = uuid.MustParse("33333333-3333-4333-8333-333333333333")
+	// Roles que pidió el Gestor Documental para probar con login real
+	IDRolLectorDocumentos   = uuid.MustParse("44444444-4444-4444-8444-444444444444")
+	IDRolOperadorDocumentos = uuid.MustParse("55555555-5555-4555-8555-555555555555")
 
 	IDUsuarioAdmin    = uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
 	IDUsuarioOperador = uuid.MustParse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 	IDUsuarioUsuario  = uuid.MustParse("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
 	// El mismo id y la misma contraseña que la cuenta bloqueada de los mocks del frontend
 	IDUsuarioBloqueado = uuid.MustParse("dddddddd-dddd-4ddd-8ddd-dddddddddddd")
+
+	IDUsuarioLectorDocumentos   = uuid.MustParse("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee")
+	IDUsuarioOperadorDocumentos = uuid.MustParse("ffffffff-ffff-4fff-8fff-ffffffffffff")
 )
 
 // UsuarioSeed describe una cuenta de desarrollo con su contraseña en claro
@@ -43,6 +49,8 @@ var UsuariosSeed = []UsuarioSeed{
 	{IDUsuarioOperador, "operador@dev.local", "operador-dev-local", IDRolOperador, "Olga", service.EstadoActivo},
 	{IDUsuarioUsuario, "usuario@dev.local", "usuario-dev-local", IDRolUsuario, "Ulises", service.EstadoActivo},
 	{IDUsuarioBloqueado, "bloqueado@dev.local", "bloqueado-dev-local", uuid.Nil, "Blanca", service.EstadoBloqueado},
+	{IDUsuarioLectorDocumentos, "lector-documentos@dev.local", "lector-documentos-dev-local", IDRolLectorDocumentos, "Leo", service.EstadoActivo},
+	{IDUsuarioOperadorDocumentos, "operador-documentos@dev.local", "operador-documentos-dev-local", IDRolOperadorDocumentos, "Dora", service.EstadoActivo},
 }
 
 // fechaSeed es fija para que las respuestas de los datos seed sean deterministas
@@ -74,6 +82,16 @@ func RolesSeed() []service.Rol {
 			ID: IDRolUsuario, Nombre: "usuario",
 			Descripcion: "Usuario final: solo su propia sesión y su perfil",
 			Permisos:    []string{},
+		},
+		{
+			ID: IDRolLectorDocumentos, Nombre: "lector_documentos",
+			Descripcion: "Lee documentos en el Gestor Documental",
+			Permisos:    []string{"documentos:leer"},
+		},
+		{
+			ID: IDRolOperadorDocumentos, Nombre: "operador_documentos",
+			Descripcion: "Lee y carga documentos en el Gestor Documental",
+			Permisos:    []string{"documentos:leer", "documentos:operar"},
 		},
 	}
 }

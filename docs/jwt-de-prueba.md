@@ -60,21 +60,28 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secretos/jwt.
 
 Solo existen con `API_ENV=dev` o `test`.
 
-| Correo                | Contraseña            | Rol                       | ID del usuario                         |
-| --------------------- | --------------------- | ------------------------- | -------------------------------------- |
-| `admin@dev.local`     | `admin-dev-local`     | `administrador`           | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa` |
-| `operador@dev.local`  | `operador-dev-local`  | `operador`                | `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb` |
-| `usuario@dev.local`   | `usuario-dev-local`   | `usuario`                 | `cccccccc-cccc-4ccc-8ccc-cccccccccccc` |
-| `bloqueado@dev.local` | `bloqueado-dev-local` | Ninguno, cuenta bloqueada | `dddddddd-dddd-4ddd-8ddd-dddddddddddd` |
+| Correo                          | Contraseña                      | Rol                       | ID del usuario                         |
+| ------------------------------- | ------------------------------- | ------------------------- | -------------------------------------- |
+| `admin@dev.local`               | `admin-dev-local`               | `administrador`           | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa` |
+| `operador@dev.local`            | `operador-dev-local`            | `operador`                | `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb` |
+| `usuario@dev.local`             | `usuario-dev-local`             | `usuario`                 | `cccccccc-cccc-4ccc-8ccc-cccccccccccc` |
+| `bloqueado@dev.local`           | `bloqueado-dev-local`           | Ninguno, cuenta bloqueada | `dddddddd-dddd-4ddd-8ddd-dddddddddddd` |
+| `lector-documentos@dev.local`   | `lector-documentos-dev-local`   | `lector_documentos`       | `eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee` |
+| `operador-documentos@dev.local` | `operador-documentos-dev-local` | `operador_documentos`     | `ffffffff-ffff-4fff-8fff-ffffffffffff` |
 
 `bloqueado@dev.local` sirve para probar el rechazo de una cuenta bloqueada: su login responde
 403 "La cuenta no está activa" (con una contraseña incorrecta, el 401 genérico de siempre).
 
-| Rol             | ID                                     | Permisos                                                       |
-| --------------- | -------------------------------------- | -------------------------------------------------------------- |
-| `administrador` | `11111111-1111-4111-8111-111111111111` | `perfiles:operar`, `roles:administrar`, `usuarios:administrar` |
-| `operador`      | `22222222-2222-4222-8222-222222222222` | `perfiles:operar`                                              |
-| `usuario`       | `33333333-3333-4333-8333-333333333333` | Ninguno: solo ve su sesión y su perfil                         |
+| Rol                   | ID                                     | Permisos                                                       |
+| --------------------- | -------------------------------------- | -------------------------------------------------------------- |
+| `administrador`       | `11111111-1111-4111-8111-111111111111` | `perfiles:operar`, `roles:administrar`, `usuarios:administrar` |
+| `operador`            | `22222222-2222-4222-8222-222222222222` | `perfiles:operar`                                              |
+| `usuario`             | `33333333-3333-4333-8333-333333333333` | Ninguno: solo ve su sesión y su perfil                         |
+| `lector_documentos`   | `44444444-4444-4444-8444-444444444444` | `documentos:leer`                                              |
+| `operador_documentos` | `55555555-5555-4555-8555-555555555555` | `documentos:leer`, `documentos:operar`                         |
+
+Los roles `lector_documentos` y `operador_documentos` y sus cuentas son para que el Gestor
+Documental pruebe con el login real.
 
 ## 3. Conseguir un token
 
