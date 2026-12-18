@@ -80,7 +80,7 @@ func TestIniciarSesionCorrecta(t *testing.T) {
 	if s.Token == "" || s.Usuario.ID != memoria.IDUsuarioAdmin {
 		t.Fatalf("sesión inesperada: %+v", s.Usuario)
 	}
-	esperados := []string{"perfiles:operar", "roles:administrar", "usuarios:administrar"}
+	esperados := []string{"perfiles:operar", "productos:administrar", "roles:administrar", "usuarios:administrar"}
 	if !slices.Equal(s.Usuario.Permisos, esperados) {
 		t.Fatalf("permisos inesperados: %v", s.Usuario.Permisos)
 	}

@@ -70,7 +70,8 @@ func RolesSeed() []service.Rol {
 			ID: IDRolAdministrador, Nombre: service.RolAdministrador,
 			Descripcion: "Administra usuarios, roles y perfiles",
 			Permisos: []string{
-				service.PermisoPerfilesOperar, service.PermisoRolesAdministrar, service.PermisoUsuariosAdministrar,
+				service.PermisoPerfilesOperar, service.PermisoProductosAdministrar, service.PermisoRolesAdministrar,
+				service.PermisoUsuariosAdministrar,
 			},
 		},
 		{

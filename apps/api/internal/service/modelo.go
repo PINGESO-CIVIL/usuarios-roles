@@ -27,6 +27,9 @@ const (
 	PermisoUsuariosAdministrar = "usuarios:administrar"
 	PermisoRolesAdministrar    = "roles:administrar"
 	PermisoPerfilesOperar      = "perfiles:operar"
+	// PermisoProductosAdministrar crea productos, les asigna servicios y emite las
+	// credenciales de los servicios. Solo tiene sentido en el producto por_defecto
+	PermisoProductosAdministrar = "productos:administrar"
 )
 
 // RolAdministrador es el rol protegido, no se modifica ni se elimina, y siempre
