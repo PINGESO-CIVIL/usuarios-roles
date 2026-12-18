@@ -30,7 +30,7 @@ func aEndpoints(endpoints []service.Endpoint) []Endpoint {
 type PermisoCatalogo struct {
 	Codigo      string     `json:"codigo" example:"documentos:leer"`
 	Descripcion string     `json:"descripcion" example:"Listar y descargar documentos"`
-	Endpoints   []Endpoint `json:"endpoints"`
+	Endpoints   []Endpoint `json:"endpoints" example:"[{\"metodo\":\"GET\",\"ruta\":\"/api/documentos\"}]"`
 	Estado      string     `json:"estado" enum:"activo,retirado" doc:"Un permiso retirado sigue en los roles que ya lo tienen, pero no se puede agregar a un rol"`
 	RetiradoEn  *time.Time `json:"retirado_en,omitempty" doc:"Falta si el permiso está activo"`
 }
@@ -81,7 +81,7 @@ type entradaListarCatalogos struct {
 type PermisoDeclarado struct {
 	Codigo      CodigoPermiso `json:"codigo" doc:"Único entre todos los servicios: si otro servicio ya lo registró, 409"`
 	Descripcion string        `json:"descripcion" minLength:"1" maxLength:"200" example:"Listar y descargar documentos"`
-	Endpoints   []Endpoint    `json:"endpoints" minItems:"1" maxItems:"50" doc:"Operaciones del servicio que exigen el permiso"`
+	Endpoints   []Endpoint    `json:"endpoints" minItems:"1" maxItems:"50" example:"[{\"metodo\":\"GET\",\"ruta\":\"/api/documentos\"}]" doc:"Operaciones del servicio que exigen el permiso"`
 }
 
 // SolicitudCatalogo es el catálogo completo de un servicio: reemplaza al anterior

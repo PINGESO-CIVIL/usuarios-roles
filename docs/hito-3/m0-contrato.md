@@ -171,9 +171,11 @@ curl -sc /tmp/c -H 'Content-Type: application/json' \
 curl -sb /tmp/c http://localhost:5161/api/productos
 curl -sb /tmp/c 'http://localhost:5161/api/catalogos?producto=gestor_documental'
 
-# Registro del catálogo con la credencial simulada del gestor-documental
+# Registro del catálogo con la credencial simulada del gestor-documental: su valor está en
+# simulado.CredencialGestorDocumental (apps/api/internal/simulado/datos.go)
+CREDENCIAL_GESTOR='<valor de simulado.CredencialGestorDocumental>'
 curl -s -X PUT http://localhost:5161/api/catalogos/gestor-documental \
-  -H 'Authorization: Bearer srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_simulado-solo-para-pruebas-no-es-secreto' \
+  -H "Authorization: Bearer $CREDENCIAL_GESTOR" \
   -H 'Idempotency-Key: prueba-1' -H 'Content-Type: application/json' \
   -d '{"permisos":[{"codigo":"documentos:leer","descripcion":"Listar documentos","endpoints":[{"metodo":"GET","ruta":"/api/documentos"}]}]}'
 ```

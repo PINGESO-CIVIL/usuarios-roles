@@ -52,7 +52,7 @@ type entradaEmitirCredencial struct {
 // CredencialEmitida es la credencial recién creada, con el secreto completo
 type CredencialEmitida struct {
 	Credencial
-	Secreto string `json:"secreto" example:"srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_Jm9vYmFyLXNvbG8tZWplbXBsby1uby1lcy1zZWNyZXRv" doc:"Credencial completa para Authorization: Bearer. Se muestra solo esta vez: el servicio guarda únicamente su hash"`
+	Secreto string `json:"secreto" example:"srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" doc:"Credencial completa para Authorization: Bearer. Se muestra solo esta vez: el servicio guarda únicamente su hash"`
 }
 
 type salidaCredencialEmitida struct {

@@ -286,7 +286,7 @@ components:
         secreto:
           description: "Credencial completa para Authorization: Bearer. Se muestra solo esta vez: el servicio guarda únicamente su hash"
           examples:
-            - srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_Jm9vYmFyLXNvbG8tZWplbXBsby1uby1lcy1zZWNyZXRv
+            - srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           type: string
         ultimo_uso:
           description: Último registro del catálogo con esta credencial; falta si nunca se usó
@@ -718,6 +718,9 @@ components:
             - Listar y descargar documentos
           type: string
         endpoints:
+          examples:
+            - - metodo: GET
+                ruta: /api/documentos
           items:
             $ref: "#/components/schemas/Endpoint"
           type:
@@ -758,6 +761,9 @@ components:
           type: string
         endpoints:
           description: Operaciones del servicio que exigen el permiso
+          examples:
+            - - metodo: GET
+                ruta: /api/documentos
           items:
             $ref: "#/components/schemas/Endpoint"
           maxItems: 50

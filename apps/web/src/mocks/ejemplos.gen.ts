@@ -30,7 +30,7 @@ export const ejemplos = {
         "endpoints": [
           {
             "metodo": "GET",
-            "ruta": "/api/documentos/{id}"
+            "ruta": "/api/documentos"
           }
         ],
         "estado": "activo"
@@ -71,7 +71,7 @@ export const ejemplos = {
     "descripcion": "CI del Gestor Documental",
     "id": "0d6f3a1c-9b8e-4f7a-a2c5-d8e1f4b7a0c3",
     "prefijo": "srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3",
-    "secreto": "srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_Jm9vYmFyLXNvbG8tZWplbXBsby1uby1lcy1zZWNyZXRv"
+    "secreto": "srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
   },
   DatosPerfil: {
     "apellido": "Pérez",
@@ -120,8 +120,8 @@ export const ejemplos = {
             "descripcion": "Listar y descargar documentos",
             "endpoints": [
               {
-                "metodo": null,
-                "ruta": null
+                "metodo": "GET",
+                "ruta": "/api/documentos"
               }
             ],
             "estado": "activo"
@@ -245,7 +245,7 @@ export const ejemplos = {
     "endpoints": [
       {
         "metodo": "GET",
-        "ruta": "/api/documentos/{id}"
+        "ruta": "/api/documentos"
       }
     ],
     "estado": "activo"
@@ -256,7 +256,7 @@ export const ejemplos = {
     "endpoints": [
       {
         "metodo": "GET",
-        "ruta": "/api/documentos/{id}"
+        "ruta": "/api/documentos"
       }
     ]
   },
@@ -288,7 +288,7 @@ export const ejemplos = {
         "endpoints": [
           {
             "metodo": "GET",
-            "ruta": "/api/documentos/{id}"
+            "ruta": "/api/documentos"
           }
         ],
         "estado": "activo"
@@ -357,7 +357,7 @@ export const ejemplos = {
         "endpoints": [
           {
             "metodo": "GET",
-            "ruta": "/api/documentos/{id}"
+            "ruta": "/api/documentos"
           }
         ]
       }

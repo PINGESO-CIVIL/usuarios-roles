@@ -760,7 +760,7 @@ export interface components {
             revocada_en?: string;
             /**
              * @description Credencial completa para Authorization: Bearer. Se muestra solo esta vez: el servicio guarda únicamente su hash
-             * @example srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_Jm9vYmFyLXNvbG8tZWplbXBsby1uby1lcy1zZWNyZXRv
+             * @example srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
              */
             secreto: string;
             /**
@@ -1002,6 +1002,14 @@ export interface components {
             codigo: string;
             /** @example Listar y descargar documentos */
             descripcion: string;
+            /**
+             * @example [
+             *       {
+             *         "metodo": "GET",
+             *         "ruta": "/api/documentos"
+             *       }
+             *     ]
+             */
             endpoints: components["schemas"]["Endpoint"][] | null;
             /**
              * @description Un permiso retirado sigue en los roles que ya lo tienen, pero no se puede agregar a un rol
@@ -1022,7 +1030,15 @@ export interface components {
             codigo: string;
             /** @example Listar y descargar documentos */
             descripcion: string;
-            /** @description Operaciones del servicio que exigen el permiso */
+            /**
+             * @description Operaciones del servicio que exigen el permiso
+             * @example [
+             *       {
+             *         "metodo": "GET",
+             *         "ruta": "/api/documentos"
+             *       }
+             *     ]
+             */
             endpoints: components["schemas"]["Endpoint"][] | null;
         };
         Producto: {

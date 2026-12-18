@@ -199,7 +199,7 @@ func TestCredencialDeServicioSoloRegistraSuCatalogo(t *testing.T) {
 	// Sin credencial, con una inventada, con un JWT o con la cookie: 401
 	esperarMensaje(t, s.llamar(peticion{metodo: http.MethodPut, ruta: ruta, cuerpo: cuerpo}),
 		http.StatusUnauthorized, "credencial de servicio")
-	esperarMensaje(t, s.llamar(peticion{metodo: http.MethodPut, ruta: ruta, cuerpo: cuerpo, token: "srv_inventada_123"}),
+	esperarMensaje(t, s.llamar(peticion{metodo: http.MethodPut, ruta: ruta, cuerpo: cuerpo, token: prefijoCredencial + "inventada"}),
 		http.StatusUnauthorized, "no es válida")
 	token := s.llamar(peticion{metodo: http.MethodPost, ruta: "/api/dev/tokens", cuerpo: map[string]any{"roles": []string{"administrador"}}}).
 		esperar(http.StatusOK).json()["token"].(string)
