@@ -73,6 +73,21 @@ contrato es el 0.3.0 (M0); el detalle de las rutas está en `docs/hito-3/m0-cont
 - **Compatibilidad:** `GET /api/roles`, `GET /api/permisos` y `PUT /api/usuarios/{id}/roles`
   conservan su significado, ahora sobre `por_defecto`. Todo campo nuevo en un body existente es
   opcional, y cada merge a `develop` es compatible por sí solo.
+- **Mensajes 422 de formato (cambio visible, no incompatible):** para que el 422 de un código
+  mal formado diga el formato con un ejemplo, el texto de Huma `expected string to be %s` pasó a
+  ser `%s`, y cada `patternDescription` es una frase completa. Eso cambió los tres mensajes que
+  ya existían:
+
+  | Campo                                | Antes                                                                   | Ahora                                                                                       |
+  | ------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+  | Nombre de rol                        | expected string to be minúsculas, números y \_; entre 3 y 40 caracteres | El nombre del rol usa minúsculas, números y guion bajo, de 3 a 40 caracteres: recepcionista |
+  | Teléfono del perfil                  | expected string to be entre 8 y 15 dígitos, con + opcional              | El teléfono lleva entre 8 y 15 dígitos, con + opcional: +56912345678                        |
+  | `duracion` de `POST /api/dev/tokens` | expected string to be minutos (1m a 1440m) u horas (1h a 24h)           | La duración va en minutos (1m a 1440m) u horas (1h a 24h): 2h                               |
+
+  Los patrones, los códigos de estado y la forma del problem+json (`errors[].location` y
+  `errors[].message`) no cambian, y oasdiff no lo marca. Solo afecta a quien compare el texto
+  del mensaje; el front lo muestra tal cual.
+
 - **Formatos de los códigos:** el de producto usa guion bajo (`gestor_documental`) y el de
   servicio, guion (`gestor-documental`). El 422 de un código mal formado dice el formato con un
   ejemplo.

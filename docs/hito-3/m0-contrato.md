@@ -159,7 +159,9 @@ teléfono y duración del token de prueba.
 
 ## 4. Cómo probar
 
-Con la API en dev (`API_ENV=dev`), entrando como `admin@dev.local`:
+Con la API en dev o test, entrando como `admin@dev.local`. La credencial simulada del
+`gestor-documental` solo se acepta con `API_ENV=dev` o `test`: en `prod`, o con cualquier otro
+valor, responde 401.
 
 ```bash
 # Productos, servicios y catálogos (cookie de sesión del administrador)
@@ -193,7 +195,7 @@ con lo que trae la petición. Solo recuerda las respuestas por `Idempotency-Key`
 | Productos        | `por_defecto` (todos los servicios, roles del seed) y `gestor_documental` (servicio `gestor-documental`)                                 |
 | Servicios        | `usuarios-roles` (los 4 permisos propios) y `gestor-documental` (`documentos:leer`, `documentos:operar` y `documentos:auditar` retirado) |
 | Roles del gestor | `lector` (`6666…`) y `editor` (`7777…`)                                                                                                  |
-| Credencial       | La de `gestor-documental` (id `0d6f3a1c-…`), la única que acepta el simulador                                                            |
+| Credencial       | La de `gestor-documental` (id `0d6f3a1c-…`), la única que acepta el simulador, y solo con `API_ENV=dev` o `test`                         |
 
 | Módulo | Qué reemplaza                                                                                                                                                                                                                                                                                   |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -204,7 +206,49 @@ con lo que trae la petición. Solo recuerda las respuestas por `Idempotency-Key`
 Cuando las tres implementaciones reales existan, se borra `internal/simulado` y su conexión en
 `cmd/api/main.go` y en `internal/api/entorno_test.go`.
 
-## 6. Para M1: permiso nuevo en el seed
+## 6. Pendiente de reemplazar
+
+Checklist para M8: cada casilla se marca cuando el módulo indicado entra a `develop` y la
+prueba de la última columna pasa con la implementación real, no con el simulador.
+
+### Rutas que hoy responde `internal/simulado`
+
+| Hecho | Rutas                                                                                          | Interfaz (`internal/api/servicios.go`) | Módulo |
+| ----- | ---------------------------------------------------------------------------------------------- | -------------------------------------- | ------ |
+| [ ]   | `GET /api/servicios`, `POST /api/servicios` y `GET /api/servicios/{servicio}`                  | `ServicioRegistroServicios`            | M2     |
+| [ ]   | `GET` y `POST /api/servicios/{servicio}/credenciales`, `DELETE …/credenciales/{id}`            | `ServicioRegistroServicios`            | M2     |
+| [ ]   | `PUT /api/catalogos/{servicio}`, con E5, E6, E10 y el plazo de las `Idempotency-Key`           | `ServicioCatalogo`                     | M2     |
+| [ ]   | `GET /api/catalogos` y `GET /api/catalogos/{servicio}`                                         | `ServicioCatalogo`                     | M2     |
+| [ ]   | `GET` y `POST /api/productos`; `GET`, `PATCH` y `DELETE /api/productos/{producto}`             | `ServicioProductos`                    | M3     |
+| [ ]   | `GET` y `PUT /api/productos/{producto}/servicios`                                              | `ServicioProductos`                    | M3     |
+| [ ]   | `GET` y `POST /api/productos/{producto}/roles`; `GET`, `PATCH` y `DELETE …/roles/{id}`, con E9 | `ServicioRolesProducto`                | M3     |
+| [ ]   | `GET` y `PUT /api/productos/{producto}/usuarios/{id}/roles`, con el último administrador       | `ServicioRolesProducto`                | M3     |
+
+### Comportamientos provisorios
+
+| Hecho | Qué es provisorio                                                                                                                                                                | Dónde está                                             | Módulo |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------ |
+| [ ]   | Credencial fija `srv_0d6f3a1c…` del `gestor-documental`, publicada en el repositorio (solo dev y test). Se reemplaza por credenciales emitidas, guardadas como hash y revocables | `simulado.CredencialGestorDocumental` y `Credenciales` | M2     |
+| [ ]   | La emisión de credenciales devuelve un secreto al azar que nadie recuerda: no sirve para autenticarse                                                                            | `Servicios.EmitirCredencial`                           | M2     |
+| [ ]   | Nuestros propios permisos (`usuarios-roles`) son datos fijos; deben registrarse al arrancar, leyendo `x-permiso` de las operaciones de Huma                                      | `simulado/datos.go`                                    | M2     |
+| [ ]   | Ninguna ruta aplica el alcance del token (E7): un token de otro producto debe recibir 403                                                                                        | Rutas `/api/productos/{producto}/…`                    | M3     |
+| [ ]   | `GET /api/roles` y `PUT /api/usuarios/{id}/roles` siguen sobre los roles globales; deben actuar sobre `por_defecto`                                                              | `service.Roles` y `service.Usuarios`                   | M3     |
+| [ ]   | **El login con `producto` sigue emitiendo el token de `por_defecto`**: solo valida que el producto exista entre los simulados                                                    | `verificarProducto` en `sesiones.go`                   | M4     |
+| [ ]   | `POST /api/dev/tokens` con `producto` también emite el token de `por_defecto` y busca los roles por nombre en los globales                                                       | `dev.go` y `Sesiones.EmitirTokenPrueba`                | M4     |
+| [ ]   | `ClaimsToken.producto` lo completa el handler con `por_defecto`; el emisor todavía no firma el claim                                                                             | `dev.go` y `service/tokens/emisor.go`                  | M4     |
+| [ ]   | `UsuarioActual.producto` sale de `productoOPorDefecto`, porque `service.UsuarioActual.Producto` siempre viene vacío                                                              | `comunes.go` y `service/sesiones.go`                   | M4     |
+| [ ]   | La renovación no conserva el producto del token (todavía no hay producto que conservar)                                                                                          | `Sesiones.Renovar`                                     | M4     |
+| [ ]   | Las bases ya sembradas no tienen `productos:administrar` en el rol `administrador`                                                                                               | Migración `00003`                                      | M1     |
+
+### Cierre
+
+| Hecho | Qué                                                                                                                                         | Módulo |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| [ ]   | Borrar `internal/simulado` y su conexión en `cmd/api/main.go`, `internal/api/entorno_test.go` y `cmd/api/dev_test.go`                       | M8     |
+| [ ]   | Revisar que `catalogo_test.go` y la matriz de acceso pasen contra los services reales; quitar los casos que dependen de los datos simulados | M8     |
+| [ ]   | Quitar de este documento y de las descripciones del contrato las menciones a "hasta M4"                                                     | M8     |
+
+## 7. Para M1: permiso nuevo en el seed
 
 El commit `feat(api): agrega productos:administrar al rol administrador del seed` (`a36c8da`)
 toca `internal/store/memoria/seed.go` y agrega la constante `PermisoProductosAdministrar` en
@@ -212,7 +256,7 @@ toca `internal/store/memoria/seed.go` y agrega la constante `PermisoProductosAdm
 sembradas no lo reciben solas, porque el seed solo inserta lo que falta: la migración `00003`
 puede agregarlo al rol `administrador` de `por_defecto`.
 
-## 7. Verificación
+## 8. Verificación
 
 - `gofmt`, `go vet ./...` y `go test ./...` (también contra PostgreSQL).
 - e2e: solo cambió `recorrido.golden.md`, por `productos:administrar` en los permisos propios
