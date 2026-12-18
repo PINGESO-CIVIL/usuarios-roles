@@ -24,6 +24,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalogos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista los catálogos de permisos de los servicios
+         * @description Con `producto`, solo los de los servicios que usa ese producto: son los permisos que pueden tener sus roles.
+         */
+        get: operations["listarCatalogos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogos/{servicio}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtiene el catálogo de permisos de un servicio */
+        get: operations["obtenerCatalogo"];
+        /**
+         * Registra el catálogo completo de permisos de un servicio
+         * @description Se llama con la credencial del servicio (`Authorization: Bearer srv_<id>_<secreto>`), nunca con un JWT (401). Una credencial de otro servicio responde 403. Reemplaza el catálogo completo: los permisos que faltan quedan retirados y siguen en los roles que ya los tienen. Un código que ya registró otro servicio responde 409. Repetir el mismo catálogo no cambia nada, y con `Idempotency-Key` devuelve la misma respuesta.
+         */
+        put: operations["registrarCatalogo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dev/tokens": {
         parameters: {
             query?: never;
@@ -35,7 +76,7 @@ export interface paths {
         put?: never;
         /**
          * Emite un JWT de prueba (solo con API_ENV=dev)
-         * @description Solo existe con `API_ENV=dev`; con `test` o `prod` la ruta no existe (404). Emite un token firmado con la llave real del servicio, con los permisos de los roles pedidos más `permisos_extra`. El token viene en el body para usarlo como `Authorization: Bearer`.
+         * @description Solo existe con `API_ENV=dev`; con `test` o `prod` la ruta no existe (404). Emite un token firmado con la llave real del servicio, con los permisos de los roles pedidos más `permisos_extra`. El token viene en el body para usarlo como `Authorization: Bearer`. Hasta M4 el campo `producto` solo se valida: el token sigue siendo del producto por_defecto.
          */
         post: operations["emitirTokenPrueba"];
         delete?: never;
@@ -61,6 +102,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/productos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista los productos */
+        get: operations["listarProductos"];
+        put?: never;
+        /**
+         * Crea un producto
+         * @description Un servicio inexistente en `servicios` responde 422.
+         */
+        post: operations["crearProducto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/productos/{producto}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtiene un producto con sus servicios
+         * @description Con un token de por_defecto se ve cualquier producto; con el de otro producto, solo ese (403).
+         */
+        get: operations["obtenerProducto"];
+        put?: never;
+        post?: never;
+        /**
+         * Elimina un producto sin roles
+         * @description Si el producto tiene roles, o es por_defecto, responde 409.
+         */
+        delete: operations["eliminarProducto"];
+        options?: never;
+        head?: never;
+        /**
+         * Cambia el nombre o la descripción de un producto
+         * @description El producto por_defecto no se modifica (409).
+         */
+        patch: operations["actualizarProducto"];
+        trace?: never;
+    };
+    "/api/productos/{producto}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista los roles de un producto
+         * @description En por_defecto son los mismos de GET /api/roles. Con un token de por_defecto vale para cualquier producto; con el de otro producto, solo para ese (403).
+         */
+        get: operations["listarRolesProducto"];
+        put?: never;
+        /**
+         * Crea un rol en un producto
+         * @description Fuera de por_defecto, cada permiso tiene que estar activo en el catálogo de un servicio del producto (422). En por_defecto se acepta cualquier permiso con formato válido. El nombre es único dentro del producto (409). Con un token de por_defecto vale para cualquier producto; con el de otro producto, solo para ese (403).
+         */
+        post: operations["crearRolProducto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/productos/{producto}/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtiene un rol de un producto
+         * @description Un rol de otro producto responde 404. Con un token de por_defecto vale para cualquier producto; con el de otro producto, solo para ese (403).
+         */
+        get: operations["obtenerRolProducto"];
+        put?: never;
+        post?: never;
+        /**
+         * Elimina un rol de un producto que no esté asignado
+         * @description Si algún usuario tiene el rol, o es el administrador de por_defecto, responde 409. Con un token de por_defecto vale para cualquier producto; con el de otro producto, solo para ese (403).
+         */
+        delete: operations["eliminarRolProducto"];
+        options?: never;
+        head?: never;
+        /**
+         * Cambia la descripción o los permisos de un rol de un producto
+         * @description Los permisos nuevos se validan como al crear el rol; los retirados que el rol ya tenía se pueden conservar. El rol administrador de por_defecto está protegido (409). Con un token de por_defecto vale para cualquier producto; con el de otro producto, solo para ese (403).
+         */
+        patch: operations["actualizarRolProducto"];
+        trace?: never;
+    };
+    "/api/productos/{producto}/servicios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista los servicios que usa un producto */
+        get: operations["listarServiciosProducto"];
+        /**
+         * Reemplaza los servicios de un producto
+         * @description Un servicio inexistente responde 422. Quitar un servicio cuyos permisos usa algún rol del producto responde 409, igual que cambiar los servicios de por_defecto, que usa todos.
+         */
+        put: operations["asignarServiciosProducto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/productos/{producto}/usuarios/{id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista los roles de un usuario en un producto
+         * @description Solo los roles de ese producto. Con un token de por_defecto vale para cualquier producto; con el de otro producto, solo para ese (403).
+         */
+        get: operations["listarRolesUsuarioProducto"];
+        /**
+         * Reemplaza los roles de un usuario en un producto
+         * @description Reemplaza solo los roles de ese producto; los de otros productos no cambian. Un rol de otro producto responde 422. En por_defecto debe quedar al menos un administrador activo (409). Con un token de por_defecto vale para cualquier producto; con el de otro producto, solo para ese (403).
+         */
+        put: operations["asignarRolesProducto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/roles": {
         parameters: {
             query?: never;
@@ -68,12 +255,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista todos los roles */
+        /**
+         * Lista los roles del producto por_defecto
+         * @description Son los roles de antes del catálogo. Los de otros productos están en /api/productos/{producto}/roles.
+         */
         get: operations["listarRoles"];
         put?: never;
         /**
-         * Crea un rol
-         * @description Acepta cualquier permiso con formato `<recurso>:<accion>`, también de otros servicios.
+         * Crea un rol en el producto por_defecto
+         * @description Acepta cualquier permiso con formato `<recurso>:<accion>`, también de otros servicios: en por_defecto los permisos no se validan contra el catálogo.
          */
         post: operations["crearRol"];
         delete?: never;
@@ -107,6 +297,85 @@ export interface paths {
         patch: operations["actualizarRol"];
         trace?: never;
     };
+    "/api/servicios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista los servicios que registran permisos */
+        get: operations["listarServicios"];
+        put?: never;
+        /**
+         * Registra un servicio
+         * @description El servicio queda sin catálogo hasta que lo registre con su credencial.
+         */
+        post: operations["crearServicio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servicios/{servicio}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtiene un servicio */
+        get: operations["obtenerServicio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servicios/{servicio}/credenciales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista las credenciales de un servicio, sin sus secretos */
+        get: operations["listarCredenciales"];
+        put?: never;
+        /**
+         * Emite una credencial para que el servicio registre su catálogo
+         * @description El secreto viene solo en esta respuesta. La credencial sirve únicamente para PUT /api/catalogos/{servicio} de este servicio. Un servicio puede tener varias vigentes, para rotarlas sin cortes.
+         */
+        post: operations["emitirCredencial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servicios/{servicio}/credenciales/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoca una credencial de servicio
+         * @description Desde ese momento la credencial responde 401. Revocar una credencial ya revocada no falla.
+         */
+        delete: operations["revocarCredencial"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesiones": {
         parameters: {
             query?: never;
@@ -119,6 +388,8 @@ export interface paths {
         /**
          * Inicia sesión con correo y contraseña
          * @description Fija la cookie `sesion` con el JWT y devuelve el usuario. El token no va en el body. Un correo inexistente y una contraseña incorrecta dan el mismo 401. El 403 (cuenta no activa) solo aparece con la contraseña correcta. Después de 5 intentos fallidos con el mismo correo en 15 minutos, ese correo queda bloqueado 15 minutos y responde 429, exista o no.
+         *
+         *     `producto` es opcional: sin él se entra a por_defecto, con los mismos permisos de siempre. Un producto que no existe responde 422. Hasta M4 el campo solo se valida y el token sigue siendo de por_defecto.
          */
         post: operations["iniciarSesion"];
         delete?: never;
@@ -179,7 +450,7 @@ export interface paths {
         put?: never;
         /**
          * Renueva el token de la sesión
-         * @description Vuelve a leer el estado, los roles y los permisos del usuario y emite un token nuevo con ellos. Si la cuenta ya no existe o no está activa responde 401, sin cookie nueva.
+         * @description Vuelve a leer el estado, los roles y los permisos del usuario y emite un token nuevo con ellos, en el mismo producto del token actual. Si la cuenta ya no existe o no está activa responde 401, sin cookie nueva.
          */
         post: operations["renovarSesion"];
         delete?: never;
@@ -327,6 +598,27 @@ export interface components {
             /** @description Lista completa de roles: reemplaza la anterior */
             roles: string[] | null;
         };
+        AsignacionServicios: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AsignacionServicios.json
+             */
+            readonly $schema?: string;
+            /** @description Lista completa de servicios: reemplaza la anterior */
+            servicios: string[] | null;
+        };
+        CambiosProducto: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CambiosProducto.json
+             */
+            readonly $schema?: string;
+            descripcion?: string;
+            /** @example Gestor Documental */
+            nombre?: string;
+        };
         CambiosRol: {
             /**
              * Format: uri
@@ -351,6 +643,21 @@ export interface components {
             correo?: string;
             /** @enum {string} */
             estado?: "activo" | "bloqueado" | "inactivo";
+        };
+        CatalogoServicio: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CatalogoServicio.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description Último registro; falta si el servicio nunca registró su catálogo
+             */
+            actualizado_en?: string;
+            permisos: components["schemas"]["PermisoCatalogo"][] | null;
+            servicio: components["schemas"]["ServicioResumen"];
         };
         ClaimsToken: {
             /**
@@ -386,6 +693,11 @@ export interface components {
              */
             permisos: string[] | null;
             /**
+             * @description Código del producto del token; los permisos son los de ese producto
+             * @example por_defecto
+             */
+            producto: string;
+            /**
              * @example [
              *       "operador"
              *     ]
@@ -393,6 +705,69 @@ export interface components {
             roles: string[] | null;
             /** Format: uuid */
             sub: string;
+        };
+        Credencial: {
+            /** Format: date-time */
+            creada_en: string;
+            /** @example CI del Gestor Documental */
+            descripcion: string;
+            /**
+             * Format: uuid
+             * @example 0d6f3a1c-9b8e-4f7a-a2c5-d8e1f4b7a0c3
+             */
+            id: string;
+            /**
+             * @description Comienzo de la credencial, para reconocerla sin ver el secreto
+             * @example srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3
+             */
+            prefijo: string;
+            /**
+             * Format: date-time
+             * @description Falta si la credencial sigue vigente
+             */
+            revocada_en?: string;
+            /**
+             * Format: date-time
+             * @description Último registro del catálogo con esta credencial; falta si nunca se usó
+             */
+            ultimo_uso?: string;
+        };
+        CredencialEmitida: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CredencialEmitida.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            creada_en: string;
+            /** @example CI del Gestor Documental */
+            descripcion: string;
+            /**
+             * Format: uuid
+             * @example 0d6f3a1c-9b8e-4f7a-a2c5-d8e1f4b7a0c3
+             */
+            id: string;
+            /**
+             * @description Comienzo de la credencial, para reconocerla sin ver el secreto
+             * @example srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3
+             */
+            prefijo: string;
+            /**
+             * Format: date-time
+             * @description Falta si la credencial sigue vigente
+             */
+            revocada_en?: string;
+            /**
+             * @description Credencial completa para Authorization: Bearer. Se muestra solo esta vez: el servicio guarda únicamente su hash
+             * @example srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_Jm9vYmFyLXNvbG8tZWplbXBsby1uby1lcy1zZWNyZXRv
+             */
+            secreto: string;
+            /**
+             * Format: date-time
+             * @description Último registro del catálogo con esta credencial; falta si nunca se usó
+             */
+            ultimo_uso?: string;
         };
         DatosPerfil: {
             /**
@@ -416,6 +791,15 @@ export interface components {
             nombre: string;
             /** @example +56912345678 */
             telefono?: string;
+        };
+        Endpoint: {
+            /**
+             * @example GET
+             * @enum {string}
+             */
+            metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+            /** @example /api/documentos/{id} */
+            ruta: string;
         };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
@@ -490,6 +874,24 @@ export interface components {
             readonly $schema?: string;
             keys: components["schemas"]["JWK"][] | null;
         };
+        ListaCatalogos: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ListaCatalogos.json
+             */
+            readonly $schema?: string;
+            datos: components["schemas"]["CatalogoServicio"][] | null;
+        };
+        ListaCredenciales: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ListaCredenciales.json
+             */
+            readonly $schema?: string;
+            datos: components["schemas"]["Credencial"][] | null;
+        };
         ListaPermisos: {
             /**
              * Format: uri
@@ -499,6 +901,15 @@ export interface components {
             readonly $schema?: string;
             datos: components["schemas"]["Permiso"][] | null;
         };
+        ListaProductos: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ListaProductos.json
+             */
+            readonly $schema?: string;
+            datos: components["schemas"]["Producto"][] | null;
+        };
         ListaRoles: {
             /**
              * Format: uri
@@ -507,6 +918,15 @@ export interface components {
              */
             readonly $schema?: string;
             datos: components["schemas"]["Rol"][] | null;
+        };
+        ListaServicios: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ListaServicios.json
+             */
+            readonly $schema?: string;
+            datos: components["schemas"]["Servicio"][] | null;
         };
         ListaUsuarios: {
             /**
@@ -577,6 +997,54 @@ export interface components {
             /** @example Crear, editar, desactivar y listar usuarios */
             descripcion: string;
         };
+        PermisoCatalogo: {
+            /** @example documentos:leer */
+            codigo: string;
+            /** @example Listar y descargar documentos */
+            descripcion: string;
+            endpoints: components["schemas"]["Endpoint"][] | null;
+            /**
+             * @description Un permiso retirado sigue en los roles que ya lo tienen, pero no se puede agregar a un rol
+             * @enum {string}
+             */
+            estado: "activo" | "retirado";
+            /**
+             * Format: date-time
+             * @description Falta si el permiso está activo
+             */
+            retirado_en?: string;
+        };
+        PermisoDeclarado: {
+            /**
+             * @description Único entre todos los servicios: si otro servicio ya lo registró, 409
+             * @example usuarios:administrar
+             */
+            codigo: string;
+            /** @example Listar y descargar documentos */
+            descripcion: string;
+            /** @description Operaciones del servicio que exigen el permiso */
+            endpoints: components["schemas"]["Endpoint"][] | null;
+        };
+        Producto: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Producto.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            actualizado_en: string;
+            /** @example gestor_documental */
+            codigo: string;
+            /** Format: date-time */
+            creado_en: string;
+            /** @example Aplicación del Gestor Documental */
+            descripcion: string;
+            /** @example Gestor Documental */
+            nombre: string;
+            /** @description Servicios cuyos permisos pueden usar los roles del producto */
+            servicios: components["schemas"]["ServicioResumen"][] | null;
+        };
         Renovacion: {
             /**
              * Format: uri
@@ -589,6 +1057,36 @@ export interface components {
              * @description Momento en que vence el token nuevo
              */
             expira_en: string;
+        };
+        ResultadoCatalogo: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ResultadoCatalogo.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Permisos con otra descripción o con otros endpoints
+             * @example []
+             */
+            actualizados: string[] | null;
+            /**
+             * @example [
+             *       "documentos:compartir"
+             *     ]
+             */
+            agregados: string[] | null;
+            /** @description Catálogo completo después del registro, retirados incluidos */
+            permisos: components["schemas"]["PermisoCatalogo"][] | null;
+            /**
+             * @description Permisos retirados que volvieron a declararse
+             * @example []
+             */
+            reactivados: string[] | null;
+            /** @example [] */
+            retirados: string[] | null;
+            /** @example gestor-documental */
+            servicio: string;
         };
         Rol: {
             /**
@@ -618,6 +1116,11 @@ export interface components {
              *     ]
              */
             permisos: string[] | null;
+            /**
+             * @description Código del producto del rol. En /api/roles siempre es por_defecto
+             * @example por_defecto
+             */
+            producto: string;
         };
         RolResumen: {
             /**
@@ -650,6 +1153,48 @@ export interface components {
              */
             estado: string;
         };
+        Servicio: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Servicio.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description Último registro del catálogo; falta si nunca lo ha registrado
+             */
+            catalogo_actualizado_en?: string;
+            /** @example gestor-documental */
+            codigo: string;
+            /** Format: date-time */
+            creado_en: string;
+            /** @example Carga, consulta y auditoría de documentos */
+            descripcion: string;
+            /** @example Gestor Documental */
+            nombre: string;
+            /**
+             * Format: int64
+             * @description Permisos del catálogo que no están retirados
+             * @example 2
+             */
+            permisos_activos: number;
+        };
+        ServicioResumen: {
+            /** @example gestor-documental */
+            codigo: string;
+            /** @example Gestor Documental */
+            nombre: string;
+        };
+        ServiciosProducto: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ServiciosProducto.json
+             */
+            readonly $schema?: string;
+            servicios: components["schemas"]["ServicioResumen"][] | null;
+        };
         SolicitudCambioContrasena: {
             /**
              * Format: uri
@@ -661,6 +1206,35 @@ export interface components {
             contrasena_actual: string;
             /** @example una-clave-nueva-segura */
             contrasena_nueva: string;
+        };
+        SolicitudCatalogo: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SolicitudCatalogo.json
+             */
+            readonly $schema?: string;
+            /** @description Lista completa. Los permisos que faltan quedan retirados; una lista vacía los retira todos */
+            permisos: components["schemas"]["PermisoDeclarado"][] | null;
+        };
+        SolicitudCrearProducto: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SolicitudCrearProducto.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Código único del producto, con guion bajo. Es el que se envía al iniciar sesión
+             * @example gestor_documental
+             */
+            codigo: string;
+            /** @example Aplicación del Gestor Documental */
+            descripcion?: string;
+            /** @example Gestor Documental */
+            nombre: string;
+            /** @description Servicios iniciales del producto */
+            servicios?: string[] | null;
         };
         SolicitudCrearRol: {
             /**
@@ -675,6 +1249,23 @@ export interface components {
             nombre: string;
             /** @description Permisos de este o de otros servicios */
             permisos: string[] | null;
+        };
+        SolicitudCrearServicio: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SolicitudCrearServicio.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Código único del servicio, con guiones. Es el de PUT /api/catalogos/{servicio}
+             * @example gestor-documental
+             */
+            codigo: string;
+            /** @example Carga, consulta y auditoría de documentos */
+            descripcion?: string;
+            /** @example Gestor Documental */
+            nombre: string;
         };
         SolicitudCrearUsuario: {
             /**
@@ -693,6 +1284,19 @@ export interface components {
             /** @description IDs de los roles iniciales */
             roles?: string[] | null;
         };
+        SolicitudCredencial: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SolicitudCredencial.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Para qué o dónde se usa la credencial
+             * @example CI del Gestor Documental
+             */
+            descripcion?: string;
+        };
         SolicitudSesion: {
             /**
              * Format: uri
@@ -707,6 +1311,11 @@ export interface components {
              * @example admin@dev.local
              */
             correo: string;
+            /**
+             * @description Producto al que se entra: el token lleva los permisos de ese producto. Sin él, por_defecto. Si no existe, 422
+             * @example gestor_documental
+             */
+            producto?: string;
         };
         SolicitudTokenPrueba: {
             /**
@@ -722,6 +1331,11 @@ export interface components {
             duracion?: string;
             /** @description Permisos adicionales, por ejemplo de otro servicio */
             permisos_extra?: string[] | null;
+            /**
+             * @description Producto del token; los roles se buscan por nombre dentro de él. Por defecto, por_defecto. Si no existe, 422
+             * @example gestor_documental
+             */
+            producto?: string;
             /**
              * @description Nombres de roles existentes; sus permisos entran al token
              * @example [
@@ -821,6 +1435,11 @@ export interface components {
              *     ]
              */
             permisos: string[] | null;
+            /**
+             * @description Código del producto de la sesión: los permisos son los de ese producto
+             * @example por_defecto
+             */
+            producto: string;
             roles: components["schemas"]["RolResumen"][] | null;
             /**
              * Format: date-time
@@ -858,6 +1477,223 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listarCatalogos: {
+        parameters: {
+            query?: {
+                /** @description Solo los servicios que usa este producto */
+                producto?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaCatalogos"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    obtenerCatalogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del servicio
+                 * @example gestor-documental
+                 */
+                servicio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogoServicio"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    registrarCatalogo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Opcional. La misma clave con el mismo catálogo devuelve la misma respuesta; con otro catálogo, 422 */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /**
+                 * @description Código del servicio
+                 * @example gestor-documental
+                 */
+                servicio: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudCatalogo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCatalogo"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -929,6 +1765,1078 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listarProductos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaProductos"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    crearProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudCrearProducto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Producto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    obtenerProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Producto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    eliminarProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    actualizarProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambiosProducto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Producto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listarRolesProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaRoles"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    crearRolProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudCrearRol"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rol"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    obtenerRolProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+                /**
+                 * @description Identificador UUID
+                 * @example aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rol"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    eliminarRolProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+                /**
+                 * @description Identificador UUID
+                 * @example aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    actualizarRolProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+                /**
+                 * @description Identificador UUID
+                 * @example aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambiosRol"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rol"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listarServiciosProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiciosProducto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    asignarServiciosProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsignacionServicios"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiciosProducto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listarRolesUsuarioProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+                /**
+                 * @description Identificador UUID
+                 * @example aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolesAsignados"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    asignarRolesProducto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del producto
+                 * @example gestor_documental
+                 */
+                producto: string;
+                /**
+                 * @description Identificador UUID
+                 * @example aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsignacionRoles"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolesAsignados"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1269,6 +3177,413 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listarServicios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaServicios"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    crearServicio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudCrearServicio"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Servicio"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    obtenerServicio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del servicio
+                 * @example gestor-documental
+                 */
+                servicio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Servicio"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listarCredenciales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del servicio
+                 * @example gestor-documental
+                 */
+                servicio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaCredenciales"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    emitirCredencial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del servicio
+                 * @example gestor-documental
+                 */
+                servicio: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudCredencial"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredencialEmitida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    revocarCredencial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Código del servicio
+                 * @example gestor-documental
+                 */
+                servicio: string;
+                /**
+                 * @description Identificador UUID
+                 * @example aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
