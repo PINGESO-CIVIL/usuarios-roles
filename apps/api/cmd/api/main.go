@@ -183,14 +183,14 @@ func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *to
 	// y cualquier otro valor de API_ENV la rechaza
 	sim := simulado.Nuevo(cfg.Ambiente == "dev" || cfg.Ambiente == "test")
 	return api.Dependencias{
-		PublicarDocs:   !cfg.EsProduccion(),
-		RegistrarDev:   cfg.EsDesarrollo(),
-		OrigenFrontend: cfg.FrontendURL,
-		Sesiones:       sesiones,
-		Desarrollo:     sesiones,
-		Usuarios:       service.NuevoUsuarios(almacen, almacen, bcrypt.DefaultCost, time.Now),
-		Roles:          service.NuevoRoles(almacen, almacen, time.Now),
-		Perfiles:       service.NuevoPerfiles(almacen, almacen, time.Now),
+		PublicarDocs:       !cfg.EsProduccion(),
+		RegistrarDev:       cfg.EsDesarrollo(),
+		OrigenesPermitidos: cfg.OrigenesPermitidos,
+		Sesiones:           sesiones,
+		Desarrollo:         sesiones,
+		Usuarios:           service.NuevoUsuarios(almacen, almacen, bcrypt.DefaultCost, time.Now),
+		Roles:              service.NuevoRoles(almacen, almacen, time.Now),
+		Perfiles:           service.NuevoPerfiles(almacen, almacen, time.Now),
 		// Catálogo y roles por producto: datos de ejemplo hasta M2, M3 y M4
 		Productos:     sim.Productos,
 		Servicios:     sim.Servicios,

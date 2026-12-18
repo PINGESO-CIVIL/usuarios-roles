@@ -72,6 +72,20 @@ llave RSA de 2048 bits). En [`compose.integracion.yaml`](compose.integracion.yam
 los valores del entorno integrado: se pueden copiar los servicios `usuarios-roles-*` al compose
 de cada grupo.
 
+**Orígenes del front.** Las operaciones que cambian datos con la cookie de sesión (por ejemplo,
+cerrar sesión) se rechazan con 403 si el `Origin` del navegador no está permitido. Se aceptan:
+
+- el mismo origen que atiende la petición: si tu front reenvía `/api` a la API con un proxy que
+  conserva el `Host` (como nuestro `spa-server` o el proxy de Vite), no hay que configurar nada;
+- el origen de `FRONTEND_URL`;
+- los de `ORIGENES_PERMITIDOS`: lista opcional separada por comas, cada valor
+  `esquema://host[:puerto]` sin ruta (por ejemplo `http://localhost:5160,http://127.0.0.1:5160`).
+  No acepta `*` ni comodines, y si un valor es inválido la API no arranca. Solo con `API_ENV=dev`,
+  si está vacía, se aceptan `http://localhost:5160` y `http://127.0.0.1:5160`.
+
+Para el navegador `localhost` y `127.0.0.1` son orígenes distintos: si tu front se abre de las dos
+formas, pon las dos en la lista. Las llamadas con `Authorization: Bearer` y sin cookie no se revisan.
+
 Con `API_ENV=test` el login es el real y se cargan las cuentas de prueba de
 [`docs/jwt-de-prueba.md`](docs/jwt-de-prueba.md). `POST /api/dev/tokens` no existe en ese
 ambiente.

@@ -21,6 +21,10 @@ type cliente struct {
 	bearer string // token para Authorization: Bearer, como lo usan otros servicios
 	// requestID va en X-Request-Id, como lo manda el gateway, vacío deja que la API asigne uno
 	requestID string
+	// origen va en la cabecera Origin, como la manda el navegador, vacío no la envía
+	origen string
+	// base reemplaza la URL de la API, por ejemplo para pasar por un proxy, vacía usa urlAPI
+	base string
 }
 
 func nuevoCliente() *cliente {
@@ -47,7 +51,7 @@ func (c *cliente) llamar(t *testing.T, metodo, ruta string, cuerpo any) respuest
 
 // copia es otro cliente con la misma sesión, para hacer llamadas desde varias goroutines
 func (c *cliente) copia() *cliente {
-	return &cliente{http: c.http, cookie: c.cookie, bearer: c.bearer, requestID: c.requestID}
+	return &cliente{http: c.http, cookie: c.cookie, bearer: c.bearer, requestID: c.requestID, origen: c.origen, base: c.base}
 }
 
 // hacer es llamar sin testing.T, para usarlo desde goroutines
@@ -60,7 +64,11 @@ func (c *cliente) hacer(metodo, ruta string, cuerpo any) (respuesta, error) {
 		}
 		datos = bytes.NewReader(codificado)
 	}
-	pedido, err := http.NewRequest(metodo, urlAPI+ruta, datos)
+	base := urlAPI
+	if c.base != "" {
+		base = c.base
+	}
+	pedido, err := http.NewRequest(metodo, base+ruta, datos)
 	if err != nil {
 		return respuesta{}, err
 	}
@@ -75,6 +83,9 @@ func (c *cliente) hacer(metodo, ruta string, cuerpo any) (respuesta, error) {
 	}
 	if c.requestID != "" {
 		pedido.Header.Set("X-Request-Id", c.requestID)
+	}
+	if c.origen != "" {
+		pedido.Header.Set("Origin", c.origen)
 	}
 	resp, err := c.http.Do(pedido)
 	if err != nil {

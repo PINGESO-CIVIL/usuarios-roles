@@ -48,7 +48,7 @@ func TestEscribirContratoEnArchivo(t *testing.T) {
 // variablesDelServicio son todas las variables que lee config.Cargar
 var variablesDelServicio = []string{
 	"API_PORT", "API_ENV", "DATABASE_URL", "FRONTEND_URL", "TZ",
-	"JWT_EMISOR", "JWT_AUDIENCIA", "JWT_TTL", "JWT_LLAVE_PRIVADA_ARCHIVO",
+	"JWT_EMISOR", "JWT_AUDIENCIA", "JWT_TTL", "JWT_LLAVE_PRIVADA_ARCHIVO", "ORIGENES_PERMITIDOS",
 }
 
 // definirEntornoValido deja una configuración completa de pruebas, con API_ENV=test
@@ -63,6 +63,7 @@ func definirEntornoValido(t *testing.T) {
 	t.Setenv("JWT_AUDIENCIA", "pingeso")
 	t.Setenv("JWT_TTL", "15m")
 	t.Setenv("JWT_LLAVE_PRIVADA_ARCHIVO", escribirLlaveDePrueba(t))
+	t.Setenv("ORIGENES_PERMITIDOS", "")
 }
 
 func TestLevantarServidorFallaSinConfiguracion(t *testing.T) {
@@ -80,6 +81,21 @@ func TestLevantarServidorFallaConDatabaseURLInvalida(t *testing.T) {
 
 	if err := ejecutar(context.Background(), nil, &bytes.Buffer{}); err == nil {
 		t.Fatal("se esperaba error por DATABASE_URL inválida")
+	}
+}
+
+// MF-35: un origen inválido o con comodín en ORIGENES_PERMITIDOS impide arrancar
+func TestLevantarServidorFallaConOrigenesInvalidos(t *testing.T) {
+	for _, valor := range []string{"*", "http://localhost:5160/"} {
+		t.Run(valor, func(t *testing.T) {
+			definirEntornoValido(t)
+			t.Setenv("ORIGENES_PERMITIDOS", valor)
+
+			err := ejecutar(context.Background(), nil, &bytes.Buffer{})
+			if err == nil || !strings.Contains(err.Error(), "ORIGENES_PERMITIDOS") {
+				t.Fatalf("se esperaba un error que nombre ORIGENES_PERMITIDOS, llegó %v", err)
+			}
+		})
 	}
 }
 
