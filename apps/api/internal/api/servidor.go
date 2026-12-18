@@ -9,12 +9,19 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/danielgtaylor/huma/v2/validation"
 )
+
+// Cada patternDescription del contrato es una frase completa con un ejemplo, y el 422 de un
+// valor mal formado la usa tal cual en vez de "expected string to be ..."
+func init() {
+	validation.MsgExpectedBePattern = "%s"
+}
 
 // Titulo y Version identifican el contrato publicado en contracts/openapi.yaml
 const (
 	Titulo  = "API Usuarios y Roles"
-	Version = "0.2.0"
+	Version = "0.3.0"
 )
 
 // VerificadorBD comprueba que la base de datos responde. pgxpool.Pool lo cumple
@@ -40,12 +47,21 @@ type Dependencias struct {
 	Usuarios   ServicioUsuarios
 	Roles      ServicioRoles
 	Perfiles   ServicioPerfiles
+
+	// Catálogo de permisos y roles por producto (Hito 3). Hasta M2, M3 y M4 los responde
+	// internal/simulado con datos de ejemplo
+	Productos     ServicioProductos
+	Servicios     ServicioRegistroServicios
+	Credenciales  ServicioCredenciales
+	Catalogo      ServicioCatalogo
+	RolesProducto ServicioRolesProducto
 }
 
 // Nombres de los esquemas de seguridad del contrato
 const (
-	esquemaCookie = "cookieSesion"
-	esquemaBearer = "bearer"
+	esquemaCookie   = "cookieSesion"
+	esquemaBearer   = "bearer"
+	esquemaServicio = "credencialServicio"
 )
 
 // NuevoServidor arma el router con todas las rutas y devuelve también la API de Huma,
@@ -59,7 +75,9 @@ func NuevoServidor(dep Dependencias) (http.Handler, huma.API) {
 		"Cada operación declara en `x-permiso` lo que exige: `publico`, `autenticado` o un permiso " +
 		"`<recurso>:<accion>`. Sin token válido se responde 401; con token pero sin permiso, 403.\n\n" +
 		"El token viaja en la cookie `sesion` (navegador) o en `Authorization: Bearer` (entre servicios). " +
-		"Los demás servicios lo validan con las llaves de `/.well-known/jwks.json`."
+		"Los demás servicios lo validan con las llaves de `/.well-known/jwks.json`.\n\n" +
+		"`x-permiso: servicio` marca la única operación que se llama con una credencial de servicio " +
+		"(`srv_<id>_<secreto>`) en vez de un JWT: el registro del catálogo de permisos."
 	if dep.PublicarDocs {
 		cfg.DocsPath = "/api/docs"
 		cfg.OpenAPIPath = "/api/openapi"
@@ -77,19 +95,29 @@ func NuevoServidor(dep Dependencias) (http.Handler, huma.API) {
 			Type: "http", Scheme: "bearer", BearerFormat: "JWT",
 			Description: "JWT en `Authorization: Bearer <token>`, para llamadas entre servicios.",
 		},
+		esquemaServicio: {
+			Type: "http", Scheme: "bearer", BearerFormat: "srv_<id>_<secreto>",
+			Description: "Credencial de un servicio en `Authorization: Bearer srv_<id>_<secreto>`. La emite un " +
+				"administrador (POST /api/servicios/{servicio}/credenciales) y solo sirve para registrar el " +
+				"catálogo de ese servicio (PUT /api/catalogos/{servicio}).",
+		},
 	}
 
 	api := humago.New(mux, cfg)
 	api.UseMiddleware(middlewareOrigen(api, dep.OrigenFrontend))
-	api.UseMiddleware(middlewareAutenticacion(api, dep.Sesiones))
+	api.UseMiddleware(middlewareAutenticacion(api, dep.Sesiones, dep.Credenciales))
 
 	registrarSalud(api, dep.BD)
-	registrarSesiones(api, dep.Sesiones)
+	registrarSesiones(api, dep.Sesiones, dep.Productos)
 	registrarUsuarios(api, dep.Usuarios)
 	registrarRoles(api, dep.Roles)
 	registrarPerfiles(api, dep.Perfiles)
+	registrarProductos(api, dep.Productos)
+	registrarServicios(api, dep.Servicios)
+	registrarCatalogos(api, dep.Catalogo)
+	registrarRolesProducto(api, dep.RolesProducto)
 	if dep.RegistrarDev {
-		registrarDesarrollo(api, dep.Desarrollo)
+		registrarDesarrollo(api, dep.Desarrollo, dep.Productos)
 	}
 
 	registro := func() *slog.Logger {

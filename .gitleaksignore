@@ -1,2 +1,9 @@
 # Falso positivo en prueba unitaria ya presente en el commit 405b5df (corregido en HEAD)
 405b5dfdd9cf09f8e527b3ca393bcf18a8150dc5:apps/api/cmd/api/main_test.go:generic-api-key:165
+
+# Valores de ejemplo del contrato 0.3.0 (PR #98), sin valor real: el ejemplo de "secreto" de una
+# credencial de servicio, una credencial inventada en una prueba y el curl de la guía de M0 con la
+# credencial pública del simulador (solo dev y test). Corregidos en HEAD con valores de baja entropía
+7268f306942d86ae13bb371325392f1ecd7441e4:apps/web/src/mocks/ejemplos.gen.ts:generic-api-key:74
+ccf5785a62dddaefb57f6f4e26c0672ee279c28b:apps/api/internal/api/catalogo_test.go:generic-api-key:202
+06a8f84a9c4a3b9437c5c7d14fb2d530431b2c3b:docs/hito-3/m0-contrato.md:curl-auth-header:169

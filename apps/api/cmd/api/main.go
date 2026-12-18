@@ -26,6 +26,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/config"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service/tokens"
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/simulado"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/memoria"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/postgres"
 )
@@ -178,6 +179,9 @@ func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *to
 	if err != nil {
 		return api.Dependencias{}, err
 	}
+	// La credencial fija del simulador está publicada en el repositorio: solo en dev y test,
+	// y cualquier otro valor de API_ENV la rechaza
+	sim := simulado.Nuevo(cfg.Ambiente == "dev" || cfg.Ambiente == "test")
 	return api.Dependencias{
 		PublicarDocs:   !cfg.EsProduccion(),
 		RegistrarDev:   cfg.EsDesarrollo(),
@@ -187,6 +191,12 @@ func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *to
 		Usuarios:       service.NuevoUsuarios(almacen, almacen, bcrypt.DefaultCost, time.Now),
 		Roles:          service.NuevoRoles(almacen, almacen, time.Now),
 		Perfiles:       service.NuevoPerfiles(almacen, almacen, time.Now),
+		// Catálogo y roles por producto: datos de ejemplo hasta M2, M3 y M4
+		Productos:     sim.Productos,
+		Servicios:     sim.Servicios,
+		Credenciales:  sim.Credenciales,
+		Catalogo:      sim.Catalogo,
+		RolesProducto: sim.Roles,
 	}, nil
 }
 

@@ -26,7 +26,7 @@ func TestTokenDePruebaSirveComoBearer(t *testing.T) {
 		t.Fatalf("claims inesperados: %v", claims)
 	}
 	permisos := claims["permisos"].([]any)
-	if len(permisos) != 4 || permisos[1] != "reservas:operar" {
+	if len(permisos) != 5 || permisos[2] != "reservas:operar" {
 		t.Fatalf("permisos inesperados: %v", permisos)
 	}
 

@@ -13,7 +13,12 @@ import (
 const (
 	permisoPublico     = "publico"
 	permisoAutenticado = "autenticado"
+	// permisoServicio exige una credencial de servicio del mismo {servicio} de la ruta, no un JWT
+	permisoServicio = "servicio"
 )
+
+// prefijoCredencial distingue una credencial de servicio de un JWT en Authorization: Bearer
+const prefijoCredencial = "srv_"
 
 // Claves de Operation.Metadata que lee el middleware
 const (
@@ -45,6 +50,15 @@ func requiereOPropio(op huma.Operation, permiso string) huma.Operation {
 	return conPermiso(op, permiso, true)
 }
 
+// deServicio exige una credencial de servicio cuyo servicio sea el {servicio} de la ruta
+func deServicio(op huma.Operation) huma.Operation {
+	op.Metadata = map[string]any{metaPermiso: permisoServicio, metaPermitePropio: false}
+	op.Extensions = map[string]any{"x-permiso": permisoServicio}
+	op.Security = []map[string][]string{{esquemaServicio: {}}}
+	op.Errors = append(op.Errors, http.StatusUnauthorized, http.StatusForbidden)
+	return op
+}
+
 // conPermiso deja el permiso visible en el contrato (security y x-permiso) y en
 // Metadata, donde lo lee el middleware
 func conPermiso(op huma.Operation, permiso string, propio bool) huma.Operation {
@@ -67,11 +81,17 @@ func conPermiso(op huma.Operation, permiso string, propio bool) huma.Operation {
 // middlewareAutenticacion lee el token del header Authorization (Bearer) o de la cookie,
 // lo valida, deja la sesión en el contexto y aplica el permiso de la operación
 // Una operación sin permiso declarado se trata como "autenticado", falla cerrado
-func middlewareAutenticacion(api huma.API, sesiones ServicioSesiones) func(huma.Context, func(huma.Context)) {
+// Las operaciones con x-permiso servicio solo aceptan una credencial de servicio, y las demás
+// solo un JWT: una credencial srv_ nunca pasa como sesión de usuario
+func middlewareAutenticacion(api huma.API, sesiones ServicioSesiones, credenciales ServicioCredenciales) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		permiso, _ := ctx.Operation().Metadata[metaPermiso].(string)
 		if permiso == permisoPublico {
 			next(ctx)
+			return
+		}
+		if permiso == permisoServicio {
+			autenticarServicio(api, ctx, next, credenciales)
 			return
 		}
 		if permiso == "" {
@@ -79,7 +99,7 @@ func middlewareAutenticacion(api huma.API, sesiones ServicioSesiones) func(huma.
 		}
 
 		token := extraerToken(ctx)
-		if token == "" {
+		if token == "" || strings.HasPrefix(token, prefijoCredencial) {
 			_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "Se requiere una sesión válida")
 			return
 		}
@@ -96,6 +116,28 @@ func middlewareAutenticacion(api huma.API, sesiones ServicioSesiones) func(huma.
 		}
 		next(huma.WithContext(ctx, service.ConSesion(ctx.Context(), sesion)))
 	}
+}
+
+// autenticarServicio valida la credencial de servicio de Authorization: Bearer (nunca la cookie)
+// y exige que sea del {servicio} de la ruta. Un servicio que no existe también da 403, así la
+// respuesta no revela qué servicios hay
+func autenticarServicio(api huma.API, ctx huma.Context, next func(huma.Context), credenciales ServicioCredenciales) {
+	esquema, credencial, _ := strings.Cut(ctx.Header("Authorization"), " ")
+	credencial = strings.TrimSpace(credencial)
+	if !strings.EqualFold(esquema, "Bearer") || !strings.HasPrefix(credencial, prefijoCredencial) {
+		_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "Se requiere una credencial de servicio")
+		return
+	}
+	servicio, err := credenciales.AutenticarServicio(ctx.Context(), credencial)
+	if err != nil {
+		_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "La credencial de servicio no es válida o está revocada")
+		return
+	}
+	if ctx.Param("servicio") != servicio {
+		_ = huma.WriteErr(api, ctx, http.StatusForbidden, "La credencial es de otro servicio")
+		return
+	}
+	next(huma.WithContext(ctx, service.ConServicio(ctx.Context(), servicio)))
 }
 
 // extraerToken prefiere Authorization: Bearer y si no

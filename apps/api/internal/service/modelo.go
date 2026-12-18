@@ -27,6 +27,9 @@ const (
 	PermisoUsuariosAdministrar = "usuarios:administrar"
 	PermisoRolesAdministrar    = "roles:administrar"
 	PermisoPerfilesOperar      = "perfiles:operar"
+	// PermisoProductosAdministrar crea productos, les asigna servicios y emite las
+	// credenciales de los servicios. Solo tiene sentido en el producto por_defecto
+	PermisoProductosAdministrar = "productos:administrar"
 )
 
 // RolAdministrador es el rol protegido, no se modifica ni se elimina, y siempre
@@ -41,6 +44,7 @@ type Permiso struct {
 
 var catalogoPermisos = []Permiso{
 	{PermisoPerfilesOperar, "Ver y editar el perfil de cualquier usuario"},
+	{PermisoProductosAdministrar, "Crear productos, asignarles servicios y emitir credenciales de servicio"},
 	{PermisoRolesAdministrar, "Crear, editar y eliminar roles, y asignarlos a usuarios"},
 	{PermisoUsuariosAdministrar, "Crear, editar, desactivar y listar usuarios"},
 }
@@ -93,6 +97,9 @@ type UsuarioDetalle struct {
 // UsuarioActual es el usuario de la sesión, con los permisos de su token
 type UsuarioActual struct {
 	UsuarioDetalle
+	// Producto es el código del producto del token. Vacío equivale a ProductoPorDefecto
+	// (hasta M4 el login siempre emite el token de por_defecto)
+	Producto string
 	Permisos []string
 	ExpiraEn time.Time
 }

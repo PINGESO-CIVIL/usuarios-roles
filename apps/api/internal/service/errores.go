@@ -47,3 +47,9 @@ func (e *ErrorNegocio) Unwrap() error { return e.causa }
 func nuevoError(causa error, mensaje string) error {
 	return &ErrorNegocio{causa: causa, mensaje: mensaje}
 }
+
+// NuevoErrorNegocio arma un error con mensaje para el cliente cuya causa es una de las
+// variables Err* de arriba. Lo usan los services que viven fuera de este paquete
+func NuevoErrorNegocio(causa error, mensaje string) error {
+	return nuevoError(causa, mensaje)
+}

@@ -2,7 +2,10 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"testing"
+
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/simulado"
 )
 
 // Matriz de acceso por rol, para cada operación del contrato y cada rol dice si
@@ -23,9 +26,11 @@ const (
 	comoOperadorSeed  rolPrueba = "operador"
 	comoUsuarioSeed   rolPrueba = "usuario"
 	sinToken          rolPrueba = "sin token"
+	// conCredencial llama con la credencial de servicio del gestor-documental (srv_...)
+	conCredencial rolPrueba = "credencial de servicio"
 )
 
-var rolesMatriz = []rolPrueba{comoAdministrador, comoOperadorSeed, comoUsuarioSeed, sinToken}
+var rolesMatriz = []rolPrueba{comoAdministrador, comoOperadorSeed, comoUsuarioSeed, sinToken, conCredencial}
 
 // Contraseñas y rutas de cada usuario seed (docs/jwt-de-prueba.md)
 var (
@@ -39,12 +44,14 @@ var (
 		comoOperadorSeed:  "operador-dev-local",
 		comoUsuarioSeed:   "usuario-dev-local",
 		sinToken:          "cualquiera",
+		conCredencial:     "cualquiera",
 	}
 	rutaPropia = map[rolPrueba]string{
 		comoAdministrador: rutaAdmin,
 		comoOperadorSeed:  rutaOperador,
 		comoUsuarioSeed:   rutaUsuario,
 		sinToken:          rutaAdmin,
+		conCredencial:     rutaAdmin,
 	}
 	// rutaAjena es la de un usuario distinto al que llama
 	rutaAjena = map[rolPrueba]string{
@@ -52,6 +59,7 @@ var (
 		comoOperadorSeed:  rutaUsuario,
 		comoUsuarioSeed:   rutaAdmin,
 		sinToken:          rutaOperador,
+		conCredencial:     rutaOperador,
 	}
 )
 
@@ -65,20 +73,36 @@ type filaAcceso struct {
 	esperado  map[rolPrueba]acceso
 }
 
-// Respuestas esperadas según lo que exige cada operación
+// Respuestas esperadas según lo que exige cada operación. Una credencial de servicio no es una
+// sesión: en las operaciones con JWT responde 401
 var (
 	paraTodos = map[rolPrueba]acceso{
 		comoAdministrador: permitido, comoOperadorSeed: permitido, comoUsuarioSeed: permitido, sinToken: permitido,
+		conCredencial: permitido,
 	}
 	conSesion = map[rolPrueba]acceso{
 		comoAdministrador: permitido, comoOperadorSeed: permitido, comoUsuarioSeed: permitido, sinToken: sinSesion,
+		conCredencial: sinSesion,
 	}
+	// soloAdministrador: usuarios:administrar, roles:administrar y productos:administrar son del administrador
 	soloAdministrador = map[rolPrueba]acceso{
 		comoAdministrador: permitido, comoOperadorSeed: prohibido, comoUsuarioSeed: prohibido, sinToken: sinSesion,
+		conCredencial: sinSesion,
 	}
 	// perfiles:operar lo tienen el administrador y el operador
 	conPerfilesOperar = map[rolPrueba]acceso{
 		comoAdministrador: permitido, comoOperadorSeed: permitido, comoUsuarioSeed: prohibido, sinToken: sinSesion,
+		conCredencial: sinSesion,
+	}
+	// soloSuServicio: x-permiso servicio sobre el servicio de la credencial. Un JWT responde 401
+	soloSuServicio = map[rolPrueba]acceso{
+		comoAdministrador: sinSesion, comoOperadorSeed: sinSesion, comoUsuarioSeed: sinSesion, sinToken: sinSesion,
+		conCredencial: permitido,
+	}
+	// otroServicio: x-permiso servicio sobre un servicio que no es el de la credencial
+	otroServicio = map[rolPrueba]acceso{
+		comoAdministrador: sinSesion, comoOperadorSeed: sinSesion, comoUsuarioSeed: sinSesion, sinToken: sinSesion,
+		conCredencial: prohibido,
 	}
 )
 
@@ -86,59 +110,14 @@ func fija(ruta string) func(rolPrueba) string { return func(rolPrueba) string { 
 
 func cuerpoFijo(cuerpo any) func(rolPrueba) any { return func(rolPrueba) any { return cuerpo } }
 
-var matrizAcceso = []filaAcceso{
-	// Públicas
+// matrizAcceso junta las filas de cada recurso. Cada recurso tiene su archivo
+// acceso_<recurso>_test.go, así quienes agregan rutas en paralelo no tocan las mismas líneas
+var matrizAcceso = slices.Concat(filasSalud, filasSesiones, filasUsuarios, filasRoles, filasPerfiles,
+	filasProductos, filasServicios, filasCatalogos)
+
+var filasSalud = []filaAcceso{
 	{"healthz", http.MethodGet, "/healthz", fija("/healthz"), nil, paraTodos},
 	{"readyz", http.MethodGet, "/readyz", fija("/readyz"), nil, paraTodos},
-	{"jwks", http.MethodGet, "/.well-known/jwks.json", fija("/.well-known/jwks.json"), nil, paraTodos},
-	{"iniciar sesión", http.MethodPost, "/api/sesiones", fija("/api/sesiones"),
-		cuerpoFijo(map[string]string{"correo": "admin@dev.local", "contrasena": "admin-dev-local"}), paraTodos},
-	{"token de prueba", http.MethodPost, "/api/dev/tokens", fija("/api/dev/tokens"),
-		cuerpoFijo(map[string]any{"roles": []string{"operador"}}), paraTodos},
-
-	// Cualquier sesión válida
-	{"sesión actual", http.MethodGet, "/api/sesiones/actual", fija("/api/sesiones/actual"), nil, conSesion},
-	{"cerrar sesión", http.MethodDelete, "/api/sesiones/actual", fija("/api/sesiones/actual"), nil, conSesion},
-	{"renovar sesión", http.MethodPost, "/api/sesiones/actual/renovacion",
-		fija("/api/sesiones/actual/renovacion"), nil, conSesion},
-	{"cambiar contraseña", http.MethodPut, "/api/sesiones/actual/contrasena",
-		fija("/api/sesiones/actual/contrasena"), func(r rolPrueba) any {
-			return map[string]string{"contrasena_actual": contrasenaSeed[r], "contrasena_nueva": "otra-clave-larga"}
-		}, conSesion},
-	{"listar permisos", http.MethodGet, "/api/permisos", fija("/api/permisos"), nil, conSesion},
-
-	// usuarios:administrar
-	{"listar usuarios", http.MethodGet, "/api/usuarios", fija("/api/usuarios"), nil, soloAdministrador},
-	{"crear usuario", http.MethodPost, "/api/usuarios", fija("/api/usuarios"),
-		cuerpoFijo(map[string]string{"correo": "nueva@ejemplo.cl", "contrasena": "una-clave-segura"}), soloAdministrador},
-	{"obtener usuario", http.MethodGet, "/api/usuarios/{id}", fija(rutaOperador), nil, soloAdministrador},
-	{"actualizar usuario", http.MethodPatch, "/api/usuarios/{id}", fija(rutaOperador),
-		cuerpoFijo(map[string]string{"estado": "bloqueado"}), soloAdministrador},
-	{"desactivar usuario", http.MethodDelete, "/api/usuarios/{id}", fija(rutaOperador), nil, soloAdministrador},
-
-	// roles:administrar
-	{"roles de un usuario", http.MethodGet, "/api/usuarios/{id}/roles", fija(rutaOperador + "/roles"), nil, soloAdministrador},
-	{"asignar roles", http.MethodPut, "/api/usuarios/{id}/roles", fija(rutaOperador + "/roles"),
-		cuerpoFijo(map[string]any{"roles": []string{idRolUsuario}}), soloAdministrador},
-	{"listar roles", http.MethodGet, "/api/roles", fija("/api/roles"), nil, soloAdministrador},
-	{"crear rol", http.MethodPost, "/api/roles", fija("/api/roles"),
-		cuerpoFijo(map[string]any{"nombre": "recepcionista", "permisos": []string{"reservas:operar"}}), soloAdministrador},
-	{"obtener rol", http.MethodGet, "/api/roles/{id}", fija("/api/roles/" + idRolUsuario), nil, soloAdministrador},
-	{"actualizar rol", http.MethodPatch, "/api/roles/{id}", fija("/api/roles/" + idRolUsuario),
-		cuerpoFijo(map[string]string{"descripcion": "Otra descripción"}), soloAdministrador},
-	{"eliminar rol", http.MethodDelete, "/api/roles/{id}", fija("/api/roles/" + idRolUsuario), nil, soloAdministrador},
-
-	// perfiles:operar, o el propio usuario sobre su perfil
-	{"ver perfil ajeno", http.MethodGet, "/api/usuarios/{id}/perfil",
-		func(r rolPrueba) string { return rutaAjena[r] + "/perfil" }, nil, conPerfilesOperar},
-	{"ver perfil propio", http.MethodGet, "/api/usuarios/{id}/perfil",
-		func(r rolPrueba) string { return rutaPropia[r] + "/perfil" }, nil, conSesion},
-	{"editar perfil ajeno", http.MethodPut, "/api/usuarios/{id}/perfil",
-		func(r rolPrueba) string { return rutaAjena[r] + "/perfil" },
-		cuerpoFijo(map[string]string{"nombre": "Ana", "apellido": "Pérez"}), conPerfilesOperar},
-	{"editar perfil propio", http.MethodPut, "/api/usuarios/{id}/perfil",
-		func(r rolPrueba) string { return rutaPropia[r] + "/perfil" },
-		cuerpoFijo(map[string]string{"nombre": "Ana", "apellido": "Pérez"}), conSesion},
 }
 
 func TestMatrizDeAccesoPorRol(t *testing.T) {
@@ -155,7 +134,11 @@ func TestMatrizDeAccesoPorRol(t *testing.T) {
 				if fila.cuerpo != nil {
 					p.cuerpo = fila.cuerpo(rol)
 				}
-				if rol != sinToken {
+				switch rol {
+				case sinToken:
+				case conCredencial:
+					p.token = simulado.CredencialGestorDocumental
+				default:
 					p.cookie = s.iniciarSesion(correoSeed[rol], contrasenaSeed[rol])
 				}
 				r := s.llamar(p)
