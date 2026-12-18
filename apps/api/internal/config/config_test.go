@@ -1,6 +1,7 @@
 package config
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,7 @@ func definirEntorno(t *testing.T) {
 	t.Setenv("JWT_AUDIENCIA", "pingeso")
 	t.Setenv("JWT_TTL", "15m")
 	t.Setenv("JWT_LLAVE_PRIVADA_ARCHIVO", "")
+	t.Setenv("ORIGENES_PERMITIDOS", "")
 }
 
 func TestCargarConTodasLasVariables(t *testing.T) {
@@ -113,6 +115,93 @@ func TestCargarFallaConTTLInvalido(t *testing.T) {
 
 			if _, err := Cargar(); err == nil || !strings.Contains(err.Error(), "JWT_TTL") {
 				t.Fatalf("se esperaba error por JWT_TTL=%s, llegó: %v", valor, err)
+			}
+		})
+	}
+}
+
+func TestOrigenesPermitidosEnDesarrolloSinVariable(t *testing.T) {
+	definirEntorno(t)
+
+	cfg, err := Cargar()
+	if err != nil {
+		t.Fatalf("no se esperaba error: %v", err)
+	}
+	esperado := []string{"http://localhost:5160", "http://127.0.0.1:5160"}
+	if !slices.Equal(cfg.OrigenesPermitidos, esperado) {
+		t.Fatalf("orígenes = %v, se esperaba %v", cfg.OrigenesPermitidos, esperado)
+	}
+}
+
+// En test y prod no hay orígenes por defecto: solo FRONTEND_URL y lo que diga la variable
+func TestOrigenesPermitidosFueraDeDesarrolloSinVariable(t *testing.T) {
+	for _, ambiente := range []string{"test", "prod"} {
+		t.Run(ambiente, func(t *testing.T) {
+			definirEntorno(t)
+			t.Setenv("API_ENV", ambiente)
+			t.Setenv("JWT_LLAVE_PRIVADA_ARCHIVO", "/run/secrets/jwt.pem")
+			t.Setenv("FRONTEND_URL", "https://App.Ejemplo.cl/entrar")
+
+			cfg, err := Cargar()
+			if err != nil {
+				t.Fatalf("no se esperaba error: %v", err)
+			}
+			if !slices.Equal(cfg.OrigenesPermitidos, []string{"https://app.ejemplo.cl"}) {
+				t.Fatalf("orígenes = %v, se esperaba solo el de FRONTEND_URL", cfg.OrigenesPermitidos)
+			}
+		})
+	}
+}
+
+func TestOrigenesPermitidosConVariable(t *testing.T) {
+	definirEntorno(t)
+	t.Setenv("API_ENV", "test")
+	t.Setenv("JWT_LLAVE_PRIVADA_ARCHIVO", "/run/secrets/jwt.pem")
+	t.Setenv("ORIGENES_PERMITIDOS", " http://127.0.0.1:5160, HTTPS://Otro.Ejemplo.cl ,,http://localhost:5160,[::1]")
+	if _, err := Cargar(); err == nil {
+		t.Fatal("[::1] sin esquema debía rechazarse")
+	}
+
+	t.Setenv("ORIGENES_PERMITIDOS", " http://127.0.0.1:5160, HTTPS://Otro.Ejemplo.cl ,,http://localhost:5160,http://[::1]:5160")
+	cfg, err := Cargar()
+	if err != nil {
+		t.Fatalf("no se esperaba error: %v", err)
+	}
+	esperado := []string{"http://localhost:5160", "http://127.0.0.1:5160", "https://otro.ejemplo.cl", "http://[::1]:5160"}
+	if !slices.Equal(cfg.OrigenesPermitidos, esperado) {
+		t.Fatalf("orígenes = %v, se esperaba %v (FRONTEND_URL primero y sin repetidos)", cfg.OrigenesPermitidos, esperado)
+	}
+}
+
+func TestOrigenesPermitidosInvalidos(t *testing.T) {
+	for _, valor := range []string{
+		"*",
+		"http://*.ejemplo.cl",
+		"https://*",
+		"localhost:5160",
+		"ftp://ejemplo.cl",
+		"http://ejemplo.cl/",
+		"http://ejemplo.cl/ruta",
+		"http://ejemplo.cl?x=1",
+		"http://ejemplo.cl?",
+		"http://ejemplo.cl#x",
+		"http://usuario@ejemplo.cl",
+		"http://ejemplo.cl:puerto",
+		"http://",
+		"http://:5160",
+		"null",
+		"http://localhost:5160,https://bien.cl/con-ruta",
+	} {
+		t.Run(valor, func(t *testing.T) {
+			definirEntorno(t)
+			t.Setenv("ORIGENES_PERMITIDOS", valor)
+
+			_, err := Cargar()
+			if err == nil {
+				t.Fatalf("ORIGENES_PERMITIDOS=%q debía rechazarse", valor)
+			}
+			if !strings.Contains(err.Error(), "ORIGENES_PERMITIDOS") {
+				t.Fatalf("el error debe nombrar ORIGENES_PERMITIDOS: %v", err)
 			}
 		})
 	}
