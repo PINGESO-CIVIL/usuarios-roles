@@ -36,7 +36,7 @@ type salidaPerfil struct {
 type DatosPerfil struct {
 	Nombre    string         `json:"nombre" minLength:"1" maxLength:"80" example:"Ana"`
 	Apellido  string         `json:"apellido" minLength:"1" maxLength:"80" example:"Pérez"`
-	Telefono  *string        `json:"telefono,omitempty" pattern:"^\\+?[0-9]{8,15}$" patternDescription:"entre 8 y 15 dígitos, con + opcional" example:"+56912345678"`
+	Telefono  *string        `json:"telefono,omitempty" pattern:"^\\+?[0-9]{8,15}$" patternDescription:"El teléfono lleva entre 8 y 15 dígitos, con + opcional: +56912345678" example:"+56912345678"`
 	FotoURL   *string        `json:"foto_url,omitempty" format:"uri" maxLength:"500" example:"https://boveda.example.cl/archivos/foto.jpg"`
 	Atributos map[string]any `json:"atributos,omitempty" maxProperties:"50" doc:"Campos libres que define cada cliente, por ejemplo {\"estatura_cm\": 172}"`
 }

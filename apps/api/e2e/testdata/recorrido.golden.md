@@ -40,7 +40,7 @@ Cada operación del contrato con sus respuestas esperadas, incluidos los rechazo
 ## Roles y permisos
 
 - catálogo de permisos: 200
-- permisos propios: [perfiles:operar, roles:administrar, usuarios:administrar]
+- permisos propios: [perfiles:operar, productos:administrar, roles:administrar, usuarios:administrar]
 - listar roles: 200
 - roles del seed: administrador [perfiles:operar, productos:administrar, roles:administrar, usuarios:administrar]; operador [perfiles:operar]; usuario []
 - crear auditor_recorrido: 201

@@ -1,6 +1,10 @@
 package api
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/simulado"
+)
 
 // Usuarios: usuarios:administrar, y roles:administrar para la asignación de roles
 var filasUsuarios = []filaAcceso{
@@ -14,4 +18,14 @@ var filasUsuarios = []filaAcceso{
 	{"roles de un usuario", http.MethodGet, "/api/usuarios/{id}/roles", fija(rutaOperador + "/roles"), nil, soloAdministrador},
 	{"asignar roles", http.MethodPut, "/api/usuarios/{id}/roles", fija(rutaOperador + "/roles"),
 		cuerpoFijo(map[string]any{"roles": []string{idRolUsuario}}), soloAdministrador},
+
+	// Asignación de roles por producto: roles:administrar
+	{"roles de un usuario en un producto", http.MethodGet, "/api/productos/{producto}/usuarios/{id}/roles",
+		fija(rutaGestor + "/usuarios/" + idLectorDocumentos + "/roles"), nil, soloAdministrador},
+	{"asignar roles en un producto", http.MethodPut, "/api/productos/{producto}/usuarios/{id}/roles",
+		fija(rutaGestor + "/usuarios/" + idLectorDocumentos + "/roles"),
+		cuerpoFijo(map[string]any{"roles": []string{simulado.IDRolEditorGestor.String()}}), soloAdministrador},
 }
+
+// idLectorDocumentos es la cuenta lector-documentos@dev.local del seed
+const idLectorDocumentos = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"

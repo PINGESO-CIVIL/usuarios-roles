@@ -2,10 +2,13 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 )
 
 // --- Structs del contrato ---
@@ -14,6 +17,8 @@ import (
 type SolicitudSesion struct {
 	Correo     string `json:"correo" format:"email" maxLength:"254" example:"admin@dev.local"`
 	Contrasena string `json:"contrasena" minLength:"1" maxLength:"72" example:"admin-dev-local"`
+	// Producto es opcional para no romper a quien ya inicia sesión (E1)
+	Producto CodigoProducto `json:"producto,omitempty" doc:"Producto al que se entra: el token lleva los permisos de ese producto. Sin él, por_defecto. Si no existe, 422"`
 }
 
 type entradaIniciarSesion struct {
@@ -75,7 +80,7 @@ type salidaJWKS struct {
 
 // --- Rutas ---
 
-func registrarSesiones(api huma.API, s ServicioSesiones) {
+func registrarSesiones(api huma.API, s ServicioSesiones, productos ServicioProductos) {
 	huma.Register(api, publica(huma.Operation{
 		OperationID: "iniciarSesion",
 		Method:      http.MethodPost,
@@ -84,10 +89,15 @@ func registrarSesiones(api huma.API, s ServicioSesiones) {
 		Description: "Fija la cookie `sesion` con el JWT y devuelve el usuario. El token no va en el body. " +
 			"Un correo inexistente y una contraseña incorrecta dan el mismo 401. El 403 (cuenta no activa) " +
 			"solo aparece con la contraseña correcta. Después de 5 intentos fallidos con el mismo correo en " +
-			"15 minutos, ese correo queda bloqueado 15 minutos y responde 429, exista o no.",
+			"15 minutos, ese correo queda bloqueado 15 minutos y responde 429, exista o no.\n\n" +
+			"`producto` es opcional: sin él se entra a por_defecto, con los mismos permisos de siempre. Un producto " +
+			"que no existe responde 422. Hasta M4 el campo solo se valida y el token sigue siendo de por_defecto.",
 		Tags:   []string{etiquetaSesiones},
-		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests},
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusUnprocessableEntity, http.StatusTooManyRequests},
 	}), func(ctx context.Context, in *entradaIniciarSesion) (*salidaSesion, error) {
+		if err := verificarProducto(ctx, productos, string(in.Body.Producto)); err != nil {
+			return nil, err
+		}
 		sesion, err := s.Iniciar(ctx, in.Body.Correo, in.Body.Contrasena)
 		if err != nil {
 			return nil, traducirError(err)
@@ -129,7 +139,7 @@ func registrarSesiones(api huma.API, s ServicioSesiones) {
 		Method:      http.MethodPost,
 		Path:        "/api/sesiones/actual/renovacion",
 		Summary:     "Renueva el token de la sesión",
-		Description: "Vuelve a leer el estado, los roles y los permisos del usuario y emite un token nuevo con ellos. Si la cuenta ya no existe o no está activa responde 401, sin cookie nueva.",
+		Description: "Vuelve a leer el estado, los roles y los permisos del usuario y emite un token nuevo con ellos, en el mismo producto del token actual. Si la cuenta ya no existe o no está activa responde 401, sin cookie nueva.",
 		Tags:        []string{etiquetaSesiones},
 	}), func(ctx context.Context, _ *struct{}) (*salidaRenovacion, error) {
 		renovado, err := s.Renovar(ctx)
@@ -171,6 +181,21 @@ func registrarSesiones(api huma.API, s ServicioSesiones) {
 		}
 		return salida, nil
 	})
+}
+
+// verificarProducto responde 422 si se pidió un producto que no existe. Hasta M4 el token
+// sigue siendo de por_defecto aunque se pida otro producto
+func verificarProducto(ctx context.Context, productos ServicioProductos, producto string) error {
+	if producto == "" || producto == service.ProductoPorDefecto {
+		return nil
+	}
+	if _, err := productos.Obtener(ctx, producto); err != nil {
+		if errors.Is(err, service.ErrNoEncontrado) {
+			return huma.Error422UnprocessableEntity("El producto " + producto + " no existe")
+		}
+		return traducirError(err)
+	}
+	return nil
 }
 
 // segundosHasta calcula el Max-Age de la cookie para que venza junto con el token

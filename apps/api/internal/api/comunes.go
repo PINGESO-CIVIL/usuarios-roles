@@ -18,6 +18,9 @@ const (
 	etiquetaRoles      = "Roles"
 	etiquetaPerfiles   = "Perfiles"
 	etiquetaDesarrollo = "Desarrollo"
+	etiquetaProductos  = "Productos"
+	etiquetaServicios  = "Servicios"
+	etiquetaCatalogos  = "Catalogos"
 )
 
 // Ejemplos de IDs: son los del seed de desarrollo
@@ -35,6 +38,17 @@ func (IDRol) Schema(huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Format: "uuid", Examples: []any{ejemploIDRol}}
 }
 
+// Formatos de los códigos. Los de producto usan guion bajo y los de servicio, guion; la
+// descripción del patrón es el mensaje del 422 y por eso trae un ejemplo (validation.MsgExpectedBePattern)
+const (
+	patronProducto      = `^[a-z][a-z0-9_]{2,39}$`
+	descripcionProducto = "El código de producto usa minúsculas, números y guion bajo, de 3 a 40 caracteres: gestor_documental"
+	patronServicio      = `^[a-z][a-z0-9-]{2,39}$`
+	descripcionServicio = "El código de servicio usa minúsculas, números y guiones, de 3 a 40 caracteres: gestor-documental"
+	patronPermiso       = `^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$`
+	descripcionPermiso  = "El permiso tiene la forma recurso:accion, en minúsculas: documentos:leer"
+)
+
 // CodigoPermiso es un permiso con formato <recurso>:<accion>
 type CodigoPermiso string
 
@@ -42,12 +56,55 @@ type CodigoPermiso string
 func (CodigoPermiso) Schema(huma.Registry) *huma.Schema {
 	maximo := 80
 	return &huma.Schema{
-		Type:        huma.TypeString,
-		Pattern:     `^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$`,
-		MaxLength:   &maximo,
-		Description: "Permiso con formato <recurso>:<accion>, por ejemplo reservas:operar",
-		Examples:    []any{"usuarios:administrar"},
+		Type:               huma.TypeString,
+		Pattern:            patronPermiso,
+		PatternDescription: descripcionPermiso,
+		MaxLength:          &maximo,
+		Description:        "Permiso con formato <recurso>:<accion>, por ejemplo reservas:operar",
+		Examples:           []any{"usuarios:administrar"},
 	}
+}
+
+// CodigoProducto es el código de un producto en un body
+type CodigoProducto string
+
+// Schema describe CodigoProducto en el contrato
+func (CodigoProducto) Schema(huma.Registry) *huma.Schema {
+	maximo := 40
+	return &huma.Schema{
+		Type:               huma.TypeString,
+		Pattern:            patronProducto,
+		PatternDescription: descripcionProducto,
+		MaxLength:          &maximo,
+		Description:        "Código de un producto, con guion bajo",
+		Examples:           []any{"gestor_documental"},
+	}
+}
+
+// CodigoServicio es el código de un servicio en un body
+type CodigoServicio string
+
+// Schema describe CodigoServicio en el contrato
+func (CodigoServicio) Schema(huma.Registry) *huma.Schema {
+	maximo := 40
+	return &huma.Schema{
+		Type:               huma.TypeString,
+		Pattern:            patronServicio,
+		PatternDescription: descripcionServicio,
+		MaxLength:          &maximo,
+		Description:        "Código de un servicio, con guiones",
+		Examples:           []any{"gestor-documental"},
+	}
+}
+
+// EntradaProducto es el parámetro {producto} de las rutas: el código del producto
+type EntradaProducto struct {
+	Producto string `path:"producto" pattern:"^[a-z][a-z0-9_]{2,39}$" patternDescription:"El código de producto usa minúsculas, números y guion bajo, de 3 a 40 caracteres: gestor_documental" example:"gestor_documental" doc:"Código del producto"`
+}
+
+// EntradaServicio es el parámetro {servicio} de las rutas: el código del servicio
+type EntradaServicio struct {
+	Servicio string `path:"servicio" pattern:"^[a-z][a-z0-9-]{2,39}$" patternDescription:"El código de servicio usa minúsculas, números y guiones, de 3 a 40 caracteres: gestor-documental" example:"gestor-documental" doc:"Código del servicio"`
 }
 
 // conMinimoUnCampo agrega minProperties: 1 a un esquema de PATCH
@@ -77,6 +134,7 @@ type Usuario struct {
 // UsuarioActual es el usuario de la sesión con sus permisos efectivos
 type UsuarioActual struct {
 	Usuario
+	Producto string    `json:"producto" example:"por_defecto" doc:"Código del producto de la sesión: los permisos son los de ese producto"`
 	Permisos []string  `json:"permisos" example:"[\"perfiles:operar\",\"roles:administrar\",\"usuarios:administrar\"]"`
 	ExpiraEn time.Time `json:"expira_en" doc:"Momento en que vence el token de la sesión"`
 }
@@ -89,7 +147,17 @@ func aUsuario(d service.UsuarioDetalle) Usuario {
 }
 
 func aUsuarioActual(u service.UsuarioActual) UsuarioActual {
-	return UsuarioActual{Usuario: aUsuario(u.UsuarioDetalle), Permisos: u.Permisos, ExpiraEn: u.ExpiraEn}
+	return UsuarioActual{
+		Usuario: aUsuario(u.UsuarioDetalle), Producto: productoOPorDefecto(u.Producto), Permisos: u.Permisos, ExpiraEn: u.ExpiraEn,
+	}
+}
+
+// productoOPorDefecto completa el producto vacío con por_defecto (hasta M4 el token no lo trae)
+func productoOPorDefecto(producto string) string {
+	if producto == "" {
+		return service.ProductoPorDefecto
+	}
+	return producto
 }
 
 func aRolesResumen(roles []service.RolResumen) []RolResumen {

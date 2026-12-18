@@ -164,7 +164,7 @@ func TestPermisosParaCualquierSesion(t *testing.T) {
 	s := nuevoServidorPrueba(t)
 	r := s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/permisos", cookie: s.comoUsuario()}).
 		esperar(http.StatusOK).json()
-	if len(r["datos"].([]any)) != 3 {
+	if len(r["datos"].([]any)) != 4 {
 		t.Fatalf("catálogo inesperado: %v", r)
 	}
 	s.llamar(peticion{metodo: http.MethodGet, ruta: "/api/permisos"}).esperar(http.StatusUnauthorized)
@@ -220,7 +220,7 @@ func TestCadaOperacionDeclaraSuPermiso(t *testing.T) {
 			if publica != (len(op.Security) == 0) {
 				t.Errorf("%s %s: x-permiso=%s no coincide con security=%v", metodo, ruta, permiso, op.Security)
 			}
-			if !publica && permiso != permisoAutenticado && !strings.Contains(permiso, ":") {
+			if !publica && permiso != permisoAutenticado && permiso != permisoServicio && !strings.Contains(permiso, ":") {
 				t.Errorf("%s %s: permiso con formato inesperado %q", metodo, ruta, permiso)
 			}
 		}

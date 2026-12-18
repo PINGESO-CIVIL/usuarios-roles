@@ -15,6 +15,7 @@ import (
 // Rol agrupa permisos de este y de otros servicios
 type Rol struct {
 	ID            string    `json:"id" format:"uuid" example:"11111111-1111-4111-8111-111111111111"`
+	Producto      string    `json:"producto" example:"por_defecto" doc:"Código del producto del rol. En /api/roles siempre es por_defecto"`
 	Nombre        string    `json:"nombre" example:"administrador"`
 	Descripcion   string    `json:"descripcion" example:"Administra usuarios, roles y perfiles"`
 	Permisos      []string  `json:"permisos" example:"[\"perfiles:operar\",\"roles:administrar\",\"usuarios:administrar\"]"`
@@ -22,9 +23,15 @@ type Rol struct {
 	ActualizadoEn time.Time `json:"actualizado_en"`
 }
 
+// aRol convierte un rol de por_defecto, el producto de las rutas /api/roles
 func aRol(r service.Rol) Rol {
+	return aRolDe(service.ProductoPorDefecto, r)
+}
+
+// aRolDe convierte un rol del producto indicado
+func aRolDe(producto string, r service.Rol) Rol {
 	return Rol{
-		ID: r.ID.String(), Nombre: r.Nombre, Descripcion: r.Descripcion, Permisos: r.Permisos,
+		ID: r.ID.String(), Producto: producto, Nombre: r.Nombre, Descripcion: r.Descripcion, Permisos: r.Permisos,
 		CreadoEn: r.CreadoEn, ActualizadoEn: r.ActualizadoEn,
 	}
 }
@@ -44,7 +51,7 @@ type salidaListaRoles struct {
 
 // SolicitudCrearRol son los datos de un rol nuevo
 type SolicitudCrearRol struct {
-	Nombre      string          `json:"nombre" pattern:"^[a-z][a-z0-9_]{2,39}$" patternDescription:"minúsculas, números y _; entre 3 y 40 caracteres" example:"recepcionista"`
+	Nombre      string          `json:"nombre" pattern:"^[a-z][a-z0-9_]{2,39}$" patternDescription:"El nombre del rol usa minúsculas, números y guion bajo, de 3 a 40 caracteres: recepcionista" example:"recepcionista"`
 	Descripcion string          `json:"descripcion,omitempty" maxLength:"200" example:"Atiende la recepción"`
 	Permisos    []CodigoPermiso `json:"permisos" maxItems:"50" uniqueItems:"true" doc:"Permisos de este o de otros servicios"`
 }
@@ -91,7 +98,8 @@ func registrarRoles(api huma.API, s ServicioRoles) {
 		OperationID: "listarRoles",
 		Method:      http.MethodGet,
 		Path:        "/api/roles",
-		Summary:     "Lista todos los roles",
+		Summary:     "Lista los roles del producto por_defecto",
+		Description: "Son los roles de antes del catálogo. Los de otros productos están en /api/productos/{producto}/roles.",
 		Tags:        []string{etiquetaRoles},
 	}, service.PermisoRolesAdministrar), func(ctx context.Context, _ *struct{}) (*salidaListaRoles, error) {
 		roles, err := s.Listar(ctx)
@@ -110,8 +118,8 @@ func registrarRoles(api huma.API, s ServicioRoles) {
 		OperationID:   "crearRol",
 		Method:        http.MethodPost,
 		Path:          "/api/roles",
-		Summary:       "Crea un rol",
-		Description:   "Acepta cualquier permiso con formato `<recurso>:<accion>`, también de otros servicios.",
+		Summary:       "Crea un rol en el producto por_defecto",
+		Description:   "Acepta cualquier permiso con formato `<recurso>:<accion>`, también de otros servicios: en por_defecto los permisos no se validan contra el catálogo.",
 		Tags:          []string{etiquetaRoles},
 		DefaultStatus: http.StatusCreated,
 		Errors:        []int{http.StatusConflict},

@@ -423,7 +423,7 @@ func TestRolesProtegidosYAsignados(t *testing.T) {
 func TestCatalogoDePermisos(t *testing.T) {
 	e := nuevoEntorno(t)
 	catalogo := e.roles.Permisos(context.Background())
-	if len(catalogo) != 3 || catalogo[0].Codigo != "perfiles:operar" {
+	if len(catalogo) != 4 || catalogo[0].Codigo != "perfiles:operar" {
 		t.Fatalf("catálogo inesperado: %+v", catalogo)
 	}
 	catalogo[0].Codigo = "alterado"

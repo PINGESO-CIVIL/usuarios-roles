@@ -16,6 +16,7 @@ import (
 
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service/tokens"
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/simulado"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/memoria"
 )
 
@@ -63,6 +64,7 @@ func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPr
 	if err != nil {
 		t.Fatal(err)
 	}
+	sim := simulado.Nuevo()
 	handler, _ := NuevoServidor(Dependencias{
 		OrigenFrontend: op.origenFrontend,
 		Registro:       op.registro,
@@ -73,6 +75,11 @@ func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPr
 		Usuarios:       service.NuevoUsuarios(m, m, bcrypt.MinCost, time.Now),
 		Roles:          service.NuevoRoles(m, m, time.Now),
 		Perfiles:       service.NuevoPerfiles(m, m, time.Now),
+		Productos:      sim.Productos,
+		Servicios:      sim.Servicios,
+		Credenciales:   sim.Credenciales,
+		Catalogo:       sim.Catalogo,
+		RolesProducto:  sim.Roles,
 	})
 	return &servidorPrueba{t: t, handler: handler, emisor: emisor}
 }
