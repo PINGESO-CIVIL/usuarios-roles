@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 )
 
@@ -86,59 +87,13 @@ func fija(ruta string) func(rolPrueba) string { return func(rolPrueba) string { 
 
 func cuerpoFijo(cuerpo any) func(rolPrueba) any { return func(rolPrueba) any { return cuerpo } }
 
-var matrizAcceso = []filaAcceso{
-	// Públicas
+// matrizAcceso junta las filas de cada recurso. Cada recurso tiene su archivo
+// acceso_<recurso>_test.go, así quienes agregan rutas en paralelo no tocan las mismas líneas
+var matrizAcceso = slices.Concat(filasSalud, filasSesiones, filasUsuarios, filasRoles, filasPerfiles)
+
+var filasSalud = []filaAcceso{
 	{"healthz", http.MethodGet, "/healthz", fija("/healthz"), nil, paraTodos},
 	{"readyz", http.MethodGet, "/readyz", fija("/readyz"), nil, paraTodos},
-	{"jwks", http.MethodGet, "/.well-known/jwks.json", fija("/.well-known/jwks.json"), nil, paraTodos},
-	{"iniciar sesión", http.MethodPost, "/api/sesiones", fija("/api/sesiones"),
-		cuerpoFijo(map[string]string{"correo": "admin@dev.local", "contrasena": "admin-dev-local"}), paraTodos},
-	{"token de prueba", http.MethodPost, "/api/dev/tokens", fija("/api/dev/tokens"),
-		cuerpoFijo(map[string]any{"roles": []string{"operador"}}), paraTodos},
-
-	// Cualquier sesión válida
-	{"sesión actual", http.MethodGet, "/api/sesiones/actual", fija("/api/sesiones/actual"), nil, conSesion},
-	{"cerrar sesión", http.MethodDelete, "/api/sesiones/actual", fija("/api/sesiones/actual"), nil, conSesion},
-	{"renovar sesión", http.MethodPost, "/api/sesiones/actual/renovacion",
-		fija("/api/sesiones/actual/renovacion"), nil, conSesion},
-	{"cambiar contraseña", http.MethodPut, "/api/sesiones/actual/contrasena",
-		fija("/api/sesiones/actual/contrasena"), func(r rolPrueba) any {
-			return map[string]string{"contrasena_actual": contrasenaSeed[r], "contrasena_nueva": "otra-clave-larga"}
-		}, conSesion},
-	{"listar permisos", http.MethodGet, "/api/permisos", fija("/api/permisos"), nil, conSesion},
-
-	// usuarios:administrar
-	{"listar usuarios", http.MethodGet, "/api/usuarios", fija("/api/usuarios"), nil, soloAdministrador},
-	{"crear usuario", http.MethodPost, "/api/usuarios", fija("/api/usuarios"),
-		cuerpoFijo(map[string]string{"correo": "nueva@ejemplo.cl", "contrasena": "una-clave-segura"}), soloAdministrador},
-	{"obtener usuario", http.MethodGet, "/api/usuarios/{id}", fija(rutaOperador), nil, soloAdministrador},
-	{"actualizar usuario", http.MethodPatch, "/api/usuarios/{id}", fija(rutaOperador),
-		cuerpoFijo(map[string]string{"estado": "bloqueado"}), soloAdministrador},
-	{"desactivar usuario", http.MethodDelete, "/api/usuarios/{id}", fija(rutaOperador), nil, soloAdministrador},
-
-	// roles:administrar
-	{"roles de un usuario", http.MethodGet, "/api/usuarios/{id}/roles", fija(rutaOperador + "/roles"), nil, soloAdministrador},
-	{"asignar roles", http.MethodPut, "/api/usuarios/{id}/roles", fija(rutaOperador + "/roles"),
-		cuerpoFijo(map[string]any{"roles": []string{idRolUsuario}}), soloAdministrador},
-	{"listar roles", http.MethodGet, "/api/roles", fija("/api/roles"), nil, soloAdministrador},
-	{"crear rol", http.MethodPost, "/api/roles", fija("/api/roles"),
-		cuerpoFijo(map[string]any{"nombre": "recepcionista", "permisos": []string{"reservas:operar"}}), soloAdministrador},
-	{"obtener rol", http.MethodGet, "/api/roles/{id}", fija("/api/roles/" + idRolUsuario), nil, soloAdministrador},
-	{"actualizar rol", http.MethodPatch, "/api/roles/{id}", fija("/api/roles/" + idRolUsuario),
-		cuerpoFijo(map[string]string{"descripcion": "Otra descripción"}), soloAdministrador},
-	{"eliminar rol", http.MethodDelete, "/api/roles/{id}", fija("/api/roles/" + idRolUsuario), nil, soloAdministrador},
-
-	// perfiles:operar, o el propio usuario sobre su perfil
-	{"ver perfil ajeno", http.MethodGet, "/api/usuarios/{id}/perfil",
-		func(r rolPrueba) string { return rutaAjena[r] + "/perfil" }, nil, conPerfilesOperar},
-	{"ver perfil propio", http.MethodGet, "/api/usuarios/{id}/perfil",
-		func(r rolPrueba) string { return rutaPropia[r] + "/perfil" }, nil, conSesion},
-	{"editar perfil ajeno", http.MethodPut, "/api/usuarios/{id}/perfil",
-		func(r rolPrueba) string { return rutaAjena[r] + "/perfil" },
-		cuerpoFijo(map[string]string{"nombre": "Ana", "apellido": "Pérez"}), conPerfilesOperar},
-	{"editar perfil propio", http.MethodPut, "/api/usuarios/{id}/perfil",
-		func(r rolPrueba) string { return rutaPropia[r] + "/perfil" },
-		cuerpoFijo(map[string]string{"nombre": "Ana", "apellido": "Pérez"}), conSesion},
 }
 
 func TestMatrizDeAccesoPorRol(t *testing.T) {
