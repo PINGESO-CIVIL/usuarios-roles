@@ -173,6 +173,7 @@ func (e *entornoE2E) entornoAPI(puerto, urlBase, llave string) []string {
 		"API_ENV=test",
 		"DATABASE_URL="+urlBase,
 		"FRONTEND_URL=http://localhost:5160",
+		"ORIGENES_PERMITIDOS=http://127.0.0.1:5160",
 		"TZ=America/Santiago",
 		"JWT_EMISOR=pingeso-identidad",
 		"JWT_AUDIENCIA=pingeso",

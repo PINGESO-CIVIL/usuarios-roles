@@ -48,6 +48,8 @@ services:
       API_ENV: test
       DATABASE_URL: postgres://usuarios_roles:integracion@usuarios-roles-db:5432/usuarios_roles?sslmode=disable
       FRONTEND_URL: http://localhost:5160
+      # Con API_ENV=test no hay orígenes por defecto: se acepta el front desde localhost y 127.0.0.1
+      ORIGENES_PERMITIDOS: http://localhost:5160,http://127.0.0.1:5160
       TZ: America/Santiago
       JWT_EMISOR: pingeso-identidad
       JWT_AUDIENCIA: pingeso

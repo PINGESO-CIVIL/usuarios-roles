@@ -37,9 +37,9 @@ type servidorPrueba struct {
 }
 
 type opcionesServidor struct {
-	registrarDev   bool
-	origenFrontend string // FRONTEND_URL, activa la revisión de Origin
-	registro       *slog.Logger
+	registrarDev       bool
+	origenesPermitidos []string // FRONTEND_URL y ORIGENES_PERMITIDOS, activan la revisión de Origin
+	registro           *slog.Logger
 }
 
 func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPrueba {
@@ -64,15 +64,15 @@ func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPr
 		t.Fatal(err)
 	}
 	handler, _ := NuevoServidor(Dependencias{
-		OrigenFrontend: op.origenFrontend,
-		Registro:       op.registro,
-		PublicarDocs:   true,
-		RegistrarDev:   op.registrarDev,
-		Sesiones:       sesiones,
-		Desarrollo:     sesiones,
-		Usuarios:       service.NuevoUsuarios(m, m, bcrypt.MinCost, time.Now),
-		Roles:          service.NuevoRoles(m, m, time.Now),
-		Perfiles:       service.NuevoPerfiles(m, m, time.Now),
+		OrigenesPermitidos: op.origenesPermitidos,
+		Registro:           op.registro,
+		PublicarDocs:       true,
+		RegistrarDev:       op.registrarDev,
+		Sesiones:           sesiones,
+		Desarrollo:         sesiones,
+		Usuarios:           service.NuevoUsuarios(m, m, bcrypt.MinCost, time.Now),
+		Roles:              service.NuevoRoles(m, m, time.Now),
+		Perfiles:           service.NuevoPerfiles(m, m, time.Now),
 	})
 	return &servidorPrueba{t: t, handler: handler, emisor: emisor}
 }
@@ -113,6 +113,10 @@ func (s *servidorPrueba) llamar(p peticion) respuesta {
 		req.AddCookie(p.cookie)
 	}
 	for nombre, valor := range p.header {
+		if nombre == "Host" {
+			req.Host = valor // como lo recibe el servidor: Go no deja Host entre las cabeceras
+			continue
+		}
 		req.Header.Set(nombre, valor)
 	}
 	rec := httptest.NewRecorder()
