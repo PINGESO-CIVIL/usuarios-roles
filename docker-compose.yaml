@@ -37,6 +37,8 @@ services:
       API_ENV: ${API_ENV:?falta API_ENV en .env}
       DATABASE_URL: ${DATABASE_URL:?falta DATABASE_URL en .env}
       FRONTEND_URL: ${FRONTEND_URL:?falta FRONTEND_URL en .env}
+      # Opcional: otros orígenes del front, separados por comas (ver .env.example)
+      ORIGENES_PERMITIDOS: ${ORIGENES_PERMITIDOS:-}
       TZ: ${TZ:?falta TZ en .env}
       JWT_EMISOR: ${JWT_EMISOR:?falta JWT_EMISOR en .env}
       JWT_AUDIENCIA: ${JWT_AUDIENCIA:?falta JWT_AUDIENCIA en .env}

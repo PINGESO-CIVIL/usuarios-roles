@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -22,7 +23,11 @@ type Configuracion struct {
 	Ambiente    string // API_ENV: dev, test o prod
 	DatabaseURL string // DATABASE_URL: conexión a la base propia
 	FrontendURL string // FRONTEND_URL: origen permitido y base de enlaces
-	ZonaHoraria string // TZ: America/Santiago
+	// OrigenesPermitidos son los orígenes (esquema://host[:puerto]) desde los que se aceptan
+	// cambios con la cookie de sesión, además del mismo origen de la petición. Junta el origen
+	// de FRONTEND_URL con ORIGENES_PERMITIDOS, y en dev, si esa variable falta, los del front local
+	OrigenesPermitidos []string
+	ZonaHoraria        string // TZ: America/Santiago
 
 	JWTEmisor    string        // JWT_EMISOR: valor del claim iss
 	JWTAudiencia string        // JWT_AUDIENCIA: valor del claim aud
@@ -86,7 +91,78 @@ func Cargar() (Configuracion, error) {
 		return Configuracion{}, fmt.Errorf("JWT_TTL debe estar entre %s y %s", ttlMinimo, ttlMaximo)
 	}
 	cfg.JWTTTL = duracion
+
+	origenes, err := armarOrigenesPermitidos(cfg.Ambiente, cfg.FrontendURL, os.Getenv("ORIGENES_PERMITIDOS"))
+	if err != nil {
+		return Configuracion{}, err
+	}
+	cfg.OrigenesPermitidos = origenes
 	return cfg, nil
+}
+
+// origenesDesarrollo son los orígenes del front local que se aceptan en dev si
+// ORIGENES_PERMITIDOS no está definida: el navegador trata localhost y 127.0.0.1 como distintos
+var origenesDesarrollo = []string{"http://localhost:5160", "http://127.0.0.1:5160"}
+
+// armarOrigenesPermitidos junta el origen de FRONTEND_URL con la lista de ORIGENES_PERMITIDOS
+// Cada valor de la lista debe ser esquema://host[:puerto], con esquema http o https, sin ruta,
+// query, fragmento, usuario ni comodines. En test y prod no se agrega nada por defecto
+func armarOrigenesPermitidos(ambiente, frontendURL, lista string) ([]string, error) {
+	var origenes []string
+	agregar := func(o string) {
+		if o != "" && !slices.Contains(origenes, o) {
+			origenes = append(origenes, o)
+		}
+	}
+	// FRONTEND_URL puede traer una ruta (es también la base de los enlaces), de ella solo se
+	// toma el origen. Se mantiene como antes: si no tiene un origen reconocible no se agrega
+	if u, err := url.Parse(strings.TrimSpace(frontendURL)); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" {
+		agregar(strings.ToLower(u.Scheme + "://" + u.Host))
+	}
+
+	valores := strings.Split(lista, ",")
+	if strings.TrimSpace(lista) == "" {
+		valores = nil
+		if ambiente == "dev" {
+			valores = origenesDesarrollo
+		}
+	}
+	for _, v := range valores {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			continue
+		}
+		o, err := validarOrigen(v)
+		if err != nil {
+			return nil, fmt.Errorf("ORIGENES_PERMITIDOS tiene un valor inválido %q: %w", v, err)
+		}
+		agregar(o)
+	}
+	return origenes, nil
+}
+
+// validarOrigen revisa que el valor sea un origen exacto y lo devuelve en minúsculas
+func validarOrigen(v string) (string, error) {
+	if strings.Contains(v, "*") {
+		return "", errors.New("no se aceptan comodines")
+	}
+	u, err := url.Parse(v)
+	if err != nil {
+		return "", errors.New("no es una URL")
+	}
+	switch {
+	case u.Scheme != "http" && u.Scheme != "https":
+		return "", errors.New("debe empezar con http:// o https://")
+	case u.Host == "" || u.Hostname() == "":
+		return "", errors.New("falta el host")
+	case u.User != nil:
+		return "", errors.New("no puede llevar usuario")
+	case u.Path != "" || u.RawPath != "":
+		return "", errors.New("no puede llevar ruta, ni siquiera una / al final")
+	case u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(v, "#"):
+		return "", errors.New("no puede llevar query ni fragmento")
+	}
+	return strings.ToLower(u.Scheme + "://" + u.Host), nil
 }
 
 // EsProduccion indica si el servicio corre en producción, donde no se publica la documentación

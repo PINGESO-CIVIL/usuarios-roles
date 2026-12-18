@@ -36,9 +36,10 @@ type Dependencias struct {
 	// RegistrarDev agrega POST /api/dev/tokens. Solo debe ser true con API_ENV=dev
 	// (y al generar el contrato)
 	RegistrarDev bool
-	// OrigenFrontend es FRONTEND_URL: las operaciones que cambian datos con la cookie de sesión
-	// solo se aceptan desde ese origen (protección contra CSRF)
-	OrigenFrontend string
+	// OrigenesPermitidos son el origen de FRONTEND_URL y los de ORIGENES_PERMITIDOS: las
+	// operaciones que cambian datos con la cookie de sesión solo se aceptan desde el mismo
+	// origen de la petición o desde uno de estos (protección contra CSRF)
+	OrigenesPermitidos []string
 	// Registro es el logger de las peticiones, si es nil se usa slog.Default()
 	Registro *slog.Logger
 
@@ -104,7 +105,7 @@ func NuevoServidor(dep Dependencias) (http.Handler, huma.API) {
 	}
 
 	api := humago.New(mux, cfg)
-	api.UseMiddleware(middlewareOrigen(api, dep.OrigenFrontend))
+	api.UseMiddleware(middlewareOrigen(api, dep.OrigenesPermitidos))
 	api.UseMiddleware(middlewareAutenticacion(api, dep.Sesiones, dep.Credenciales))
 
 	registrarSalud(api, dep.BD)
