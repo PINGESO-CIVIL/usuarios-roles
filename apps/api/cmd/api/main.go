@@ -179,7 +179,9 @@ func armarDependencias(ctx context.Context, cfg config.Configuracion, emisor *to
 	if err != nil {
 		return api.Dependencias{}, err
 	}
-	sim := simulado.Nuevo()
+	// La credencial fija del simulador está publicada en el repositorio: solo en dev y test,
+	// y cualquier otro valor de API_ENV la rechaza
+	sim := simulado.Nuevo(cfg.Ambiente == "dev" || cfg.Ambiente == "test")
 	return api.Dependencias{
 		PublicarDocs:   !cfg.EsProduccion(),
 		RegistrarDev:   cfg.EsDesarrollo(),

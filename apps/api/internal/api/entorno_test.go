@@ -64,7 +64,7 @@ func nuevoServidorPrueba(t *testing.T, opciones ...opcionesServidor) *servidorPr
 	if err != nil {
 		t.Fatal(err)
 	}
-	sim := simulado.Nuevo()
+	sim := simulado.Nuevo(true)
 	handler, _ := NuevoServidor(Dependencias{
 		OrigenFrontend: op.origenFrontend,
 		Registro:       op.registro,

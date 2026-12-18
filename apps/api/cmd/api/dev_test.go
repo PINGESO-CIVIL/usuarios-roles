@@ -14,6 +14,7 @@ import (
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/config"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/service/tokens"
+	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/simulado"
 	"github.com/PINGESO-CIVIL/usuarios-roles/apps/api/internal/store/memoria"
 )
 
@@ -40,6 +41,40 @@ func TestTokensDePruebaSoloEnDesarrollo(t *testing.T) {
 			manejador.ServeHTTP(rec, req)
 			if rec.Code != estado {
 				t.Fatalf("con API_ENV=%s se esperaba %d, llegó %d", ambiente, estado, rec.Code)
+			}
+		})
+	}
+}
+
+// La credencial fija del simulador está publicada en el repositorio: solo vale con API_ENV=dev
+// o test. En prod, o con un valor desconocido, responde 401 como una credencial inválida
+func TestCredencialFijaDelSimuladorSoloEnDevYTest(t *testing.T) {
+	llave, err := tokens.GenerarLlave()
+	if err != nil {
+		t.Fatal(err)
+	}
+	emisor := tokens.NuevoEmisor(llave, "pingeso-identidad", "pingeso", 15*time.Minute)
+	silencioso := slog.New(slog.NewTextHandler(io.Discard, nil))
+	catalogo := `{"permisos":[{"codigo":"documentos:leer","descripcion":"Leer",` +
+		`"endpoints":[{"metodo":"GET","ruta":"/api/documentos"}]}]}`
+
+	esperado := map[string]int{
+		"dev": http.StatusOK, "test": http.StatusOK, "prod": http.StatusUnauthorized, "otro": http.StatusUnauthorized,
+	}
+	for ambiente, estado := range esperado {
+		t.Run(ambiente, func(t *testing.T) {
+			dep, err := armarDependencias(context.Background(), config.Configuracion{Ambiente: ambiente}, emisor, silencioso, memoria.Nueva())
+			if err != nil {
+				t.Fatal(err)
+			}
+			manejador, _ := api.NuevoServidor(dep)
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPut, "/api/catalogos/gestor-documental", strings.NewReader(catalogo))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+simulado.CredencialGestorDocumental)
+			manejador.ServeHTTP(rec, req)
+			if rec.Code != estado {
+				t.Fatalf("con API_ENV=%s se esperaba %d, llegó %d: %s", ambiente, estado, rec.Code, rec.Body.String())
 			}
 		})
 	}

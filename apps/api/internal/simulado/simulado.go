@@ -27,10 +27,11 @@ type Conjunto struct {
 	Roles        *RolesProducto
 }
 
-// Nuevo arma el conjunto simulado
-func Nuevo() Conjunto {
+// Nuevo arma el conjunto simulado. aceptarCredencialFija habilita CredencialGestorDocumental,
+// que está publicada en el repositorio: main.go solo la habilita con API_ENV=dev o test
+func Nuevo(aceptarCredencialFija bool) Conjunto {
 	return Conjunto{
-		Productos: &Productos{}, Servicios: &Servicios{}, Credenciales: &Credenciales{},
+		Productos: &Productos{}, Servicios: &Servicios{}, Credenciales: &Credenciales{aceptarFija: aceptarCredencialFija},
 		Catalogo: &Catalogo{respuestas: map[string]respuestaGuardada{}}, Roles: &RolesProducto{},
 	}
 }
@@ -244,14 +245,17 @@ func (Servicios) RevocarCredencial(_ context.Context, servicio string, id uuid.U
 }
 
 // Credenciales autentica las credenciales de servicio (M2 la reemplaza por el hash guardado)
-type Credenciales struct{}
+// El valor cero rechaza todo: la credencial fija solo vale si se habilita al armarlo
+type Credenciales struct {
+	aceptarFija bool
+}
 
 var hashCredencialGestor = sha256.Sum256([]byte(CredencialGestorDocumental))
 
 // AutenticarServicio devuelve el servicio dueño de la credencial
-func (Credenciales) AutenticarServicio(_ context.Context, credencial string) (string, error) {
+func (c Credenciales) AutenticarServicio(_ context.Context, credencial string) (string, error) {
 	hash := sha256.Sum256([]byte(credencial))
-	if subtle.ConstantTimeCompare(hash[:], hashCredencialGestor[:]) == 1 {
+	if c.aceptarFija && subtle.ConstantTimeCompare(hash[:], hashCredencialGestor[:]) == 1 {
 		return ServicioGestorDocumental, nil
 	}
 	return "", service.NuevoErrorNegocio(service.ErrNoAutenticado, "La credencial de servicio no es válida o está revocada")

@@ -20,7 +20,8 @@ const (
 )
 
 // CredencialGestorDocumental es la única credencial que acepta el simulador: la del servicio
-// gestor-documental. Sirve para probar PUT /api/catalogos/gestor-documental en dev y test
+// gestor-documental. Sirve para probar PUT /api/catalogos/gestor-documental y solo se acepta
+// con API_ENV=dev o test; en cualquier otro entorno responde 401 como una credencial inválida
 const CredencialGestorDocumental = "srv_0d6f3a1c9b8e4f7aa2c5d8e1f4b7a0c3_simulado-solo-para-pruebas-no-es-secreto"
 
 // IDs fijos de los datos de ejemplo
